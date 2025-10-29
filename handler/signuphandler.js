@@ -5,7 +5,7 @@ const { sendOTP } = require("../utils/mail");
 
 //Signup Handler
 const signup = async (body) => {
-  const { type, fullname, email, password } = body;
+  const { type, fullname, email, password,mobilenumber } = body;
   const existingUser = await sign_up.findOne({ email });
   if (existingUser) {
     return { code: 400, error: "User already exists" };
@@ -21,6 +21,7 @@ const signup = async (body) => {
     fullname,
     email,
     password: hashedPassword,
+    mobilenumber,
     token,
     otp,
     isVerified: false,
@@ -28,10 +29,10 @@ const signup = async (body) => {
   await user.save();
 
   // Send OTP email
-  await sendOTP(email, otp);
+  //await sendOTP(email, otp);
   return {
     code: 200,
-    data: { message: "Signup successful, please verify your email", email },
+    data: { message: "Signup successful", email },
   };
 };
 

@@ -14,9 +14,14 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-    type: {
+  mobilenumber: {
     type: String,
   },
+type: {
+  type: String,
+  enum: ['User', 'Doctor', 'Surgeon'],
+  required: true
+},
     token: {
     type: String,
     required: true,
