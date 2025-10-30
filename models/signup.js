@@ -19,7 +19,7 @@ const userSchema = new mongoose.Schema({
   },
 type: {
   type: String,
-  enum: ['User', 'Doctor', 'Surgeon'],
+  enum: ['Healthcare Organizations','Surgeon'],
   required: true
 },
     token: {
