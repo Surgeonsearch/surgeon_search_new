@@ -1,7 +1,9 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const bodyParser = require('body-parser'); 
+const path = require("path");
 const signin_signup =require('./routes/signuproutes')
+const surgeonprofile =require('./routes/surgeonProfileRoutes')
 
 class App {
   constructor() {
@@ -24,10 +26,13 @@ class App {
 
   middleware() {
     this.app.use(express.json());
+    this.app.use(bodyParser.urlencoded({ extended: true }));
+    this.app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
   }
 
   routes() {
     this.app.use('/api', signin_signup);
+    this.app.use('/api/sugeon', surgeonprofile);
   }
 
   server() {
