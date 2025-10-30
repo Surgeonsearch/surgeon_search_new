@@ -1,15 +1,23 @@
+const path = require("path");
 const SurgeonProfile = require("../models/surgeonprofile");
 
 const createProfile = async (req, res) => {
   try {
     const profileData = { ...req.body };
 
+    // Save only relative paths for uploaded files
     if (req.files["profilePicture"]) {
-      profileData.profilePicture = req.files["profilePicture"][0].path;
+      profileData.profilePicture = path.join(
+        "uploads/profile_pictures",
+        req.files["profilePicture"][0].filename
+      );
     }
 
     if (req.files["cv"]) {
-      profileData.cv = req.files["cv"][0].path;
+      profileData.cv = path.join(
+        "uploads/cvs",
+        req.files["cv"][0].filename
+      );
     }
 
     const profile = new SurgeonProfile(profileData);

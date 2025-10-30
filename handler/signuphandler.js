@@ -43,15 +43,34 @@ const signin = async (body) => {
   if (!user) {
     return { code: 400, error: "Invalid credentials" };
   }
+
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) {
     return { code: 400, error: "Invalid credentials" };
   }
+
   const newToken = crypto.randomBytes(16).toString("hex");
   user.token = newToken;
   await user.save();
-  return { code: 200, data: { message: "Signin successful", token: newToken } };
+
+  // Access _id directly from user document
+  return {
+    code: 200,
+    data: {
+      message: "Signin successful",
+      user: {
+        _id: user._id,
+        fullname: user.fullname,
+        email: user.email,
+        mobilenumber: user.mobilenumber,
+        type: user.type,
+      },
+    },
+  };
 };
+
+
+
 const verifyOTP = async (body) => {
   const { email, otp } = body;
   const user = await sign_up.findOne({ email });
