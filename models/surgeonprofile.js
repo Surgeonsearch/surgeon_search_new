@@ -77,6 +77,7 @@ const surgeonProfileSchema = new mongoose.Schema({
   termsAccepted: {
     type: Boolean,
   },
-});
+},{ timestamps: true }
+);
 
 module.exports = mongoose.model("surgeonprofile", surgeonProfileSchema);

@@ -32,6 +32,6 @@ type: {
   isVerified: { 
   type: Boolean, 
   default: false },
-});
+},{ timestamps: true });
 
 module.exports = mongoose.model("sign_up", userSchema);

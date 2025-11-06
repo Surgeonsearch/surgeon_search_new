@@ -1,0 +1,70 @@
+const mongoose = require("mongoose");
+
+const hrContactSchema = new mongoose.Schema({
+  fullName: { type: String },
+  designation: { type: String },
+  mobileNumber: { type: String },
+  email: { type: String },
+});
+
+const hospitalProfileSchema = new mongoose.Schema(
+  {
+    hospitalName: {
+      type: String,
+    },
+    phoneNumber: {
+      type: String,
+    },
+    email: {
+      type: String,
+    },
+    location: {
+      type: String,
+    },
+    hospitalLogo: {
+      type: String, // store file URL or path
+    },
+    hospitalType: {
+      type: String,
+      enum: ["General Hospital", "Specialty Hospital", "Clinic", "Other"],
+    },
+    departmentsAvailable: {
+      type: [
+        {
+          type: String,
+          enum: [
+            "Cardiology",
+            "Orthopedics",
+            "Surgical Oncology",
+            "Neurosurgery",
+            "Pediatric Surgery",
+            "Urology",
+            "General Medicine",
+            "ENT",
+            "Dermatology",
+            "Radiology",
+            "Gastroenterology",
+          ],
+        },
+      ],
+      default: [],
+    },
+    hospitalOverview: {
+      type: String,
+    },
+    hrContact: hrContactSchema,
+    hospitalWebsite: {
+      type: String,
+    },
+    termsAccepted: {
+      type: Boolean,
+      default: false,
+    },
+    healthcare_id: {
+        type: mongoose.Schema.Types.ObjectId,
+      },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("HospitalProfile", hospitalProfileSchema);

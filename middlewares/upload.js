@@ -8,8 +8,10 @@ const baseDir = path.join(__dirname, "../uploads");
 // Ensure base folders exist
 const profilePicDir = path.join(baseDir, "profile_pictures");
 const cvDir = path.join(baseDir, "cvs");
+const hospitalLogoDir = path.join(baseDir, "hospital_logos");
 
-[baseDir, profilePicDir, cvDir].forEach((dir) => {
+// ✅ include hospitalLogoDir here
+[baseDir, profilePicDir, cvDir, hospitalLogoDir].forEach((dir) => {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -22,13 +24,16 @@ const storage = multer.diskStorage({
       cb(null, profilePicDir);
     } else if (file.fieldname === "cv") {
       cb(null, cvDir);
+    } else if (file.fieldname === "hospitalLogo") {
+      cb(null, hospitalLogoDir); // ✅ add this condition
     } else {
       cb(null, baseDir);
     }
   },
   filename: (req, file, cb) => {
-    const safeName =
-      file.originalname.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_.-]/g, "");
+    const safeName = file.originalname
+      .replace(/\s+/g, "_")
+      .replace(/[^a-zA-Z0-9_.-]/g, "");
     const uniqueName = `${Date.now()}_${safeName}`;
     cb(null, uniqueName);
   },

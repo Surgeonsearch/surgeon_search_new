@@ -4,6 +4,7 @@ const bodyParser = require('body-parser');
 const path = require("path");
 const signin_signup =require('./routes/signuproutes')
 const surgeonprofile =require('./routes/surgeonProfileRoutes')
+const doctorprofile =require('./routes/hospitalProfileRoutes')
 
 class App {
   constructor() {
@@ -33,6 +34,7 @@ class App {
   routes() {
     this.app.use('/api', signin_signup);
     this.app.use('/api/sugeon', surgeonprofile);
+    this.app.use('/api/healthcare', doctorprofile);
   }
 
   server() {
