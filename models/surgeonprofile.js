@@ -1,10 +1,10 @@
 const mongoose = require("mongoose");
 
 const surgeonProfileSchema = new mongoose.Schema({
-   profile_id: {
+  profile_id: {
     type: mongoose.Schema.Types.ObjectId,
   },
-    fullName: {
+  fullName: {
     type: String,
   },
   phoneNumber: {
@@ -31,6 +31,34 @@ const surgeonProfileSchema = new mongoose.Schema({
   summaryProfile: {
     type: String,
   },
+  highestDegree: {
+    type: String,
+  },
+  state: {
+    type: String,
+  },
+  district: {
+    type: String,
+  },
+  yearsOfExperience: {
+    type: Number,
+    enum: Array.from({ length: 40 }, (_, i) => i + 1),
+  },
+  surgicalExperience: {
+    type: String,
+    enum: [
+      "0-10",
+      "10-50",
+      "50-100",
+      "100-500",
+      "1000-5000",
+      "5000-10000",
+      "More than 10000",
+    ],
+  },
+  uploadLogBook: {
+    type: String,
+  },
   workExperience: [
     {
       designation: String,
@@ -47,7 +75,7 @@ const surgeonProfileSchema = new mongoose.Schema({
     type: String,
   },
   termsAccepted: {
-    type: Boolean
+    type: Boolean,
   },
 });
 

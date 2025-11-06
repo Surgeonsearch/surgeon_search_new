@@ -18,37 +18,40 @@ const cvDir = path.join(baseDir, "cvs");
 // Dynamic storage setup
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    // Save profile pictures and CVs in different folders
     if (file.fieldname === "profilePicture") {
       cb(null, profilePicDir);
     } else if (file.fieldname === "cv") {
       cb(null, cvDir);
     } else {
-      cb(null, baseDir); // fallback
+      cb(null, baseDir);
     }
   },
   filename: (req, file, cb) => {
-    const uniqueName = Date.now() + path.extname(file.originalname);
+    const safeName =
+      file.originalname.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_.-]/g, "");
+    const uniqueName = `${Date.now()}_${safeName}`;
     cb(null, uniqueName);
   },
 });
 
 // File filter (allow only images or documents)
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|pdf|doc|docx/;
-  const ext = path.extname(file.originalname).toLowerCase();
+  const allowedExt = /jpeg|jpg|png|pdf|doc|docx/;
+  const ext = path.extname(file.originalname).toLowerCase().replace(".", "");
+  const mime = file.mimetype;
 
-  if (allowedTypes.test(ext)) {
+  if (allowedExt.test(ext) || allowedExt.test(mime)) {
     cb(null, true);
   } else {
-    cb(new Error("Only JPG, PNG, PDF, DOC, or DOCX files are allowed"));
+    cb(new Error("Only JPG, PNG, PDF, DOC, or DOCX files are allowed"), false);
   }
 };
 
-// Multer upload middleware
+// Multer upload middleware (limit file size if needed)
 const upload = multer({
   storage,
   fileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
 });
 
 module.exports = upload;

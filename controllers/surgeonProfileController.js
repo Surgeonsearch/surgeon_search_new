@@ -6,7 +6,6 @@ const createProfile = async (req, res) => {
   try {
     const profileData = { ...req.body };
 
-    // Save only relative paths for uploaded files
     if (req.files["profilePicture"]) {
       profileData.profilePicture = path.join(
         "uploads/profile_pictures",
@@ -17,6 +16,18 @@ const createProfile = async (req, res) => {
       profileData.cv = path.join(
         "uploads/cvs",
         req.files["cv"][0].filename
+      );
+    }
+    if (req.files["highestDegree"]) {
+      profileData.highestDegree = path.join(
+        "uploads/highest_degree_pdfs",
+        req.files["highestDegree"][0].filename
+      );
+    }
+    if (req.files["uploadLogBook"]) {
+      profileData.uploadLogBook = path.join(
+        "uploads/log_books",
+        req.files["uploadLogBook"][0].filename
       );
     }
     const profile = new SurgeonProfile(profileData);
