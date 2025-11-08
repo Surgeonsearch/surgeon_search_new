@@ -1,4 +1,5 @@
 const HospitalProfile = require("../models/hospitalProfileModel");
+const JobPost = require("../models/hospitalJobPostModel");
 const path = require("path"); 
 const createHospitalProfile = async (req, res) => {
   try {
@@ -63,4 +64,126 @@ const getHospitalProfileById = async (req, res) => {
   }
 };
 
-module.exports = { createHospitalProfile,getHospitalProfileById};
+const createHospitalJobPost = async (req, res) => {
+  try {
+    const jobData = req.body;
+    if (!jobData.jobTitle || !jobData.department || !jobData.jobType) {
+      return res.status(400).json({
+        message: "Job Title, Department, and Job Type are required fields.",
+      });
+    }
+
+    if (!jobData.healthcare_id) {
+      return res.status(400).json({
+        message: "Healthcare ID is required to create a job post.",
+      });
+    }
+    const hospital = await HospitalProfile.findById(jobData.healthcare_id).select(
+      "hospitalName location"
+    );
+
+    if (!hospital) {
+      return res.status(404).json({
+        message: "No hospital found with the given healthcare_id.",
+      });
+    }
+    jobData.hospitalName = hospital.hospitalName;
+    jobData.location = hospital.location;
+    const newJobPost = new JobPost(jobData);
+    await newJobPost.save();
+
+    res.status(201).json({
+      message: "Hospital job post created successfully",
+      data: newJobPost,
+    });
+  } catch (error) {
+    console.error("Error creating hospital job post:", error);
+    res.status(500).json({
+      message: "Error creating hospital job post",
+      error: error.message,
+    });
+  }
+};
+
+
+const getAllHospitalJobPosts = async (req, res) => {
+  try {
+    const jobPosts = await JobPost.find().sort({ createdAt: -1 });
+
+    res.status(200).json({
+      message: "Hospital job posts fetched successfully",
+      count: jobPosts.length,
+      data: jobPosts,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Error fetching hospital job posts",
+      error: error.message,
+    });
+  }
+};
+
+const getJobsByHospital = async (req, res) => {
+  try {
+    const { healthcare_id } = req.params;
+
+    if (!healthcare_id) {
+      return res.status(400).json({
+        message: "Healthcare ID is required in the URL params.",
+      });
+    }
+
+    // Fetch all job posts for the given hospital
+    const jobs = await JobPost.find({ healthcare_id }).sort({ createdAt: -1 });
+
+    if (jobs.length === 0) {
+      return res.status(404).json({
+        message: "No job posts found for this hospital.",
+        count: 0,
+        data: [],
+      });
+    }
+
+    res.status(200).json({
+      message: "Hospital job posts fetched successfully.",
+      count: jobs.length,
+      data: jobs,
+    });
+  } catch (error) {
+    console.error("Error fetching jobs by hospital ID:", error);
+    res.status(500).json({
+      message: "Error fetching hospital job posts.",
+      error: error.message,
+    });
+  }
+};
+
+const getHospitalJobPostforsurgeon = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({ message: "Job ID is required in params." });
+    }
+
+    const job = await JobPost.findById(id);
+
+    if (!job) {
+      return res.status(404).json({ message: "Job post not found." });
+    }
+
+    res.status(200).json({
+      message: "Job post fetched successfully.",
+      data: job,
+    });
+  } catch (error) {
+    console.error("Error fetching job post:", error);
+    res.status(500).json({
+      message: "Error fetching job post.",
+      error: error.message,
+    });
+  }
+};
+
+
+module.exports = { createHospitalProfile,getHospitalProfileById,createHospitalJobPost,getAllHospitalJobPosts,getJobsByHospital,getHospitalJobPostforsurgeon};
