@@ -5,6 +5,7 @@ const path = require("path");
 const signin_signup =require('./routes/signuproutes')
 const surgeonprofile =require('./routes/surgeonProfileRoutes')
 const doctorprofile =require('./routes/hospitalProfileRoutes')
+const jobApplication =require('./routes/JobApplicationroutes')
 
 class App {
   constructor() {
@@ -35,6 +36,7 @@ class App {
     this.app.use('/api', signin_signup);
     this.app.use('/api/sugeon', surgeonprofile);
     this.app.use('/api/healthcare', doctorprofile);
+    this.app.use('/api/jobs', jobApplication);
   }
 
   server() {

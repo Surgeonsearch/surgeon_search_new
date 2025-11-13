@@ -185,5 +185,43 @@ const getHospitalJobPostforsurgeon = async (req, res) => {
   }
 };
 
+const JobPostForHospitalEdit = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
 
-module.exports = { createHospitalProfile,getHospitalProfileById,createHospitalJobPost,getAllHospitalJobPosts,getJobsByHospital,getHospitalJobPostforsurgeon};
+    if (!id) {
+      return res.status(400).json({ message: "Job ID is required." });
+    }
+
+    if (!updateData || Object.keys(updateData).length === 0) {
+      return res.status(400).json({ message: "No data provided to update." });
+    }
+
+    const updatedJob = await JobPost.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true, runValidators: true }
+    ).lean();
+
+    if (!updatedJob) {
+      return res.status(404).json({ message: "Job post not found." });
+    }
+
+    return res.status(200).json({
+      message: "Job post updated successfully.",
+      data: updatedJob,
+    });
+
+  } catch (error) {
+    console.error("Error updating job post:", error);
+    return res.status(500).json({
+      message: "Internal server error.",
+      error: error.message,
+    });
+  }
+};
+
+
+
+module.exports = { createHospitalProfile,getHospitalProfileById,createHospitalJobPost,getAllHospitalJobPosts,getJobsByHospital,getHospitalJobPostforsurgeon,JobPostForHospitalEdit};
