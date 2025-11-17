@@ -1,11 +1,12 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const bodyParser = require('body-parser'); 
+const bodyParser = require('body-parser');
 const path = require("path");
-const signin_signup =require('./routes/signuproutes')
-const surgeonprofile =require('./routes/surgeonProfileRoutes')
-const doctorprofile =require('./routes/hospitalProfileRoutes')
-const jobApplication =require('./routes/JobApplicationroutes')
+
+const signin_signup = require('./routes/signuproutes');
+const surgeonprofile = require('./routes/surgeonProfileRoutes');
+const doctorprofile = require('./routes/hospitalProfileRoutes');
+const jobApplication = require('./routes/JobApplicationroutes');
 
 class App {
   constructor() {
@@ -41,7 +42,7 @@ class App {
 
   server() {
     this.PORT = process.env.PORT || 3000;
-    this.app.listen(this.PORT, () => {
+    this.app.listen(this.PORT, "0.0.0.0", () => {
       console.log(`Server is running on port ${this.PORT}`);
     });
   }
