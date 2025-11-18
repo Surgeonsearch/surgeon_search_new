@@ -65,6 +65,10 @@ const jobPostSchema = new mongoose.Schema(
     location: {
       type: String,
     },
+  status: {
+      type: String,
+      enum: ["job filled", "extended", "closed"],
+    },
   },
   { timestamps: true }
 );

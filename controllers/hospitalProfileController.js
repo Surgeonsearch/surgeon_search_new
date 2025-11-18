@@ -133,12 +133,21 @@ const getJobsByHospital = async (req, res) => {
       });
     }
 
-    // Fetch all job posts for the given hospital
-    const jobs = await JobPost.find({ healthcare_id }).sort({ createdAt: -1 });
+    // Main filter with healthcare_id
+    const filter = { healthcare_id };
+
+    // Add filters passed in JSON body
+    Object.keys(req.body).forEach((key) => {
+      if (req.body[key] !== undefined && req.body[key] !== "") {
+        filter[key] = req.body[key];
+      }
+    });
+
+    const jobs = await JobPost.find(filter).sort({ createdAt: -1 });
 
     if (jobs.length === 0) {
       return res.status(404).json({
-        message: "No job posts found for this hospital.",
+        message: "No job posts found for the given filters.",
         count: 0,
         data: [],
       });
@@ -157,6 +166,7 @@ const getJobsByHospital = async (req, res) => {
     });
   }
 };
+
 
 const getHospitalJobPostforsurgeon = async (req, res) => {
   try {

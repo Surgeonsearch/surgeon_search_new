@@ -18,7 +18,11 @@ const JobApplicationSchema = new mongoose.Schema(
     location: { type: String, required: true },
     cvResume: { type: String },
     linkedIn: { type: String },
-    notes: { type: String }
+    notes: { type: String },
+      status: {
+      type: String,
+      enum: ["shortlisted", "rejected","interview scheduled"],
+    },
   },
   { timestamps: true }
 );
