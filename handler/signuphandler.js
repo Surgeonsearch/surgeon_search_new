@@ -2,6 +2,7 @@ const sign_up = require("../models/signup");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const { sendOTP } = require("../utils/mail");
+const HospitalProfile = require("../models/hospitalProfileModel");
 
 //Signup Handler
 const signup = async (body) => {
@@ -48,12 +49,14 @@ const signin = async (body) => {
   if (!isMatch) {
     return { code: 400, error: "Invalid credentials" };
   }
-
   const newToken = crypto.randomBytes(16).toString("hex");
   user.token = newToken;
   await user.save();
+  const healthProfile = await HospitalProfile.findOne({
+    healthcare_id: user._id,
+  });
 
-  // Access _id directly from user document
+  const hasHealthProfile = !!healthProfile;
   return {
     code: 200,
     data: {
@@ -64,6 +67,7 @@ const signin = async (body) => {
         email: user.email,
         mobilenumber: user.mobilenumber,
         type: user.type,
+        healthprofile: hasHealthProfile,
       },
     },
   };
