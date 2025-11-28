@@ -32,7 +32,7 @@ const signup = async (body) => {
   await user.save();
 
   // Send OTP email
-  //await sendOTP(email, otp);
+  await sendOTP(email, otp);
   return {
     code: 200,
     data: { message: "Signup successful", email },
