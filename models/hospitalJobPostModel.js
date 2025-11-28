@@ -7,26 +7,13 @@ const jobPostSchema = new mongoose.Schema(
     },
     department: {
       type: String,
-      enum: [
-        "Cardiology",
-        "Neurosurgery",
-        "Orthopedics",
-        "Urology",
-        "General Surgery",
-        "Plastic Surgery",
-        "Other",
-      ],
     },
-    subSpeciality: {
-      type: String,
-      enum: [
-        "Spine Surgery",
-        "Interventional Cardiology",
-        "Brain Surgery",
-        "Neuro Surgery",
-        "Other",
-      ],
-    },
+    speciality: {
+    type: String,
+  },
+  subSpeciality: {
+    type: String,
+  },
     jobType: {
       type: String,
       enum: ["Full Time", "Part Time", "Contract"],
@@ -46,9 +33,25 @@ const jobPostSchema = new mongoose.Schema(
     minYearsOfExperience: {
       type: Number,
     },
-    salaryRange: {
-      type: String,
-    },
+salaryRange: {
+  type: String,
+  enum: [
+    "5 - 10 LPA",
+    "10 - 15 LPA",
+    "15 - 20 LPA",
+    "20 - 25 LPA",
+    "25 - 30 LPA",
+    "30 - 35 LPA",
+    "35 - 40 LPA",
+    "40 - 45 LPA",
+    "45 - 50 LPA",
+    "50 - 60 LPA",
+    "60 - 70 LPA",
+    "70 - 80 LPA",
+    "80 - 90 LPA",
+    "90+ LPA"
+  ]
+},
     interviewMode: {
       type: String,
       enum: ["In-person", "Online"],

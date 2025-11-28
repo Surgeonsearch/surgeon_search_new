@@ -23,7 +23,7 @@ const getProfileInfoHandler = async (profile_id) => {
   }));
 
   const profilePicUrl = profile.profilePicture
-    ? `https://surgeon-search.onrender.com/${profile.profilePicture}`
+    ? `http://13.203.67.154:3000/${profile.profilePicture}`
     : null;
 
   return {

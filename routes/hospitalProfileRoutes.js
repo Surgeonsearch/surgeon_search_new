@@ -9,7 +9,8 @@ const {
   getAllHospitalJobPosts,
   getJobsByHospital,
   getHospitalJobPostforsurgeon,
-  JobPostForHospitalEdit
+  JobPostForHospitalEdit,
+  eligiblecheckforjobpost
 } = require("../controllers/hospitalProfileController");
 
 const textParser = multer().none();
@@ -25,4 +26,5 @@ router.get("/joblist-surgeons", getAllHospitalJobPosts);
 router.get("/joblist-healthcare/:healthcare_id", getJobsByHospital);
 router.get("/job-profile/:id", getHospitalJobPostforsurgeon);
 router.post("/job-edit/:id", JobPostForHospitalEdit);
+router.get("/job-posteligible/:id", eligiblecheckforjobpost);
 module.exports = router;

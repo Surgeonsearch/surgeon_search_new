@@ -1,4 +1,5 @@
 const HospitalProfile = require("../models/hospitalProfileModel");
+const sign_up = require("../models/signup");
 const JobPost = require("../models/hospitalJobPostModel");
 const path = require("path"); 
 const createHospitalProfile = async (req, res) => {
@@ -12,6 +13,46 @@ const createHospitalProfile = async (req, res) => {
         req.files["hospitalLogo"][0].filename
       );
     }
+
+    // ----------------------------------
+    //  AUTO PAYMENT ASSIGNMENT LOGIC
+    // ----------------------------------
+
+    let paymentAmount = 0;
+
+    // 1. Medical Colleges
+    if (profileData.facilityCategory === "Medical Colleges") {
+      paymentAmount = 3000;
+    }
+
+    // 2. Hospitals / Government-Aided Hospitals (SIZE BASED)
+    else if (profileData.facilityCategory === "Hospitals / Government-Aided Hospitals") {
+
+      if (profileData.hospitalType === "Small (< 50 beds)") {
+        paymentAmount = 1000;
+      }
+      else if (profileData.hospitalType === "Medium (50-100 beds)") {
+        paymentAmount = 3000;
+      }
+      else if (profileData.hospitalType === "Large (> 100 beds)") {
+        paymentAmount = 5000;
+      }
+    }
+
+    // 3. Corporate Hospitals
+    else if (profileData.facilityCategory === "Corporate") {
+      paymentAmount = 7500;  // Updated as per your instruction
+    }
+
+    // 4. Group Practice
+    else if (profileData.facilityCategory === "Group Practice") {
+      paymentAmount = 1000;
+    }
+
+    // Assign final payment
+    profileData.paymentAmount = paymentAmount;
+
+    // ----------------------------------
 
     const newProfile = new HospitalProfile(profileData);
     await newProfile.save();
@@ -39,7 +80,7 @@ const getHospitalProfileById = async (req, res) => {
 
     // Construct full URL for hospitalLogo
     const hospitalLogo = profile?.hospitalLogo
-      ? `https://surgeon-search.onrender.com/${profile.hospitalLogo}`
+      ? `http://13.203.67.154:3000/${profile.hospitalLogo}`
       : null;
 
     res.status(200).json({
@@ -63,6 +104,37 @@ const getHospitalProfileById = async (req, res) => {
     });
   }
 };
+
+const eligiblecheckforjobpost = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // 1. Find user
+    const user = await sign_up.findById(id)
+      .select("fullname email freetrail2month");
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    // 2. Find hospital using healthcare_id = user._id
+    const hospital = await HospitalProfile.findOne({ healthcare_id: id })
+      .select("paymentAmount healthcare_id facilityCategory hospitalType");
+
+    return res.status(200).json({
+      _id: user._id,
+      fullname: user.fullname,
+      email: user.email,
+      freetrail2month: user.freetrail2month,
+      healthcare_id: hospital ? hospital.healthcare_id : null,
+      paymentAmount: hospital ? hospital.paymentAmount : null,
+      facilityCategory: hospital ? hospital.facilityCategory : null,
+      hospitalType: hospital ? hospital.hospitalType : null
+    });
+
+  } catch (error) {
+    console.error("Error:", error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
 
 const createHospitalJobPost = async (req, res) => {
   try {
@@ -108,20 +180,33 @@ const createHospitalJobPost = async (req, res) => {
 
 const getAllHospitalJobPosts = async (req, res) => {
   try {
-    const jobPosts = await JobPost.find().sort({ createdAt: -1 });
+    // Filters coming from JSON body
+    let filters = { ...req.body };
+
+    // Convert numbers from string → number
+    Object.keys(filters).forEach(key => {
+      if (!isNaN(filters[key])) {
+        filters[key] = Number(filters[key]);
+      }
+    });
+
+    const jobPosts = await JobPost.find(filters).sort({ createdAt: -1 });
 
     res.status(200).json({
       message: "Hospital job posts fetched successfully",
       count: jobPosts.length,
-      data: jobPosts,
+      appliedFilters: filters,
+      data: jobPosts
     });
+
   } catch (error) {
     res.status(500).json({
       message: "Error fetching hospital job posts",
-      error: error.message,
+      error: error.message
     });
   }
 };
+
 
 const getJobsByHospital = async (req, res) => {
   try {
@@ -234,4 +319,4 @@ const JobPostForHospitalEdit = async (req, res) => {
 
 
 
-module.exports = { createHospitalProfile,getHospitalProfileById,createHospitalJobPost,getAllHospitalJobPosts,getJobsByHospital,getHospitalJobPostforsurgeon,JobPostForHospitalEdit};
+module.exports = { createHospitalProfile,getHospitalProfileById,createHospitalJobPost,getAllHospitalJobPosts,getJobsByHospital,getHospitalJobPostforsurgeon,JobPostForHospitalEdit,eligiblecheckforjobpost};

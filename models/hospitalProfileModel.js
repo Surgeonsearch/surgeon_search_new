@@ -24,9 +24,18 @@ const hospitalProfileSchema = new mongoose.Schema(
     hospitalLogo: {
       type: String, // store file URL or path
     },
+    facilityCategory: {
+      type: String,
+      enum: [
+        "Medical Colleges",
+        "Hospitals / Government-Aided Hospitals",
+        "Corporate",
+        "Group Practice",
+      ],
+    },
     hospitalType: {
       type: String,
-      enum: ["General Hospital", "Specialty Hospital", "Clinic", "Other"],
+      enum: ["Small (< 50 beds)", "Medium (50-100 beds)", "Large (> 100 beds)"],
     },
     departmentsAvailable: {
       type: [
@@ -61,8 +70,12 @@ const hospitalProfileSchema = new mongoose.Schema(
       default: false,
     },
     healthcare_id: {
-        type: mongoose.Schema.Types.ObjectId,
-      },
+      type: mongoose.Schema.Types.ObjectId,
+    },
+    paymentAmount: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true }
 );

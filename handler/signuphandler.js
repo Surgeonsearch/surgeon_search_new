@@ -27,6 +27,7 @@ const signup = async (body) => {
     token,
     otp,
     isVerified: false,
+    freetrail2month: true,
   });
   await user.save();
 
