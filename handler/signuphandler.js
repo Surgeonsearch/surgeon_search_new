@@ -78,6 +78,7 @@ const signin = async (body) => {
         email: user.email,
         mobilenumber: user.mobilenumber,
         type: user.type,
+        freetrail2month:user.freetrail2month,
         healthprofile: hasHealthProfile,
         surgeonprofile: hasSurgeonProfile,  // <-- Added
       },
