@@ -138,44 +138,49 @@ const eligiblecheckforjobpost = async (req, res) => {
 
 const createHospitalJobPost = async (req, res) => {
   try {
-    const jobData = req.body;
+    const jobData = req.body
+
     if (!jobData.jobTitle || !jobData.department || !jobData.jobType) {
       return res.status(400).json({
-        message: "Job Title, Department, and Job Type are required fields.",
-      });
+        message: "Job Title Department and Job Type are required fields"
+      })
     }
 
     if (!jobData.healthcare_id) {
       return res.status(400).json({
-        message: "Healthcare ID is required to create a job post.",
-      });
+        message: "Healthcare ID is required to create a job post"
+      })
     }
-    const hospital = await HospitalProfile.findById(jobData.healthcare_id).select(
-      "hospitalName location"
-    );
+
+    const hospital = await HospitalProfile.findOne({
+      healthcare_id: jobData.healthcare_id
+    }).select("hospitalName location")
 
     if (!hospital) {
       return res.status(404).json({
-        message: "No hospital found with the given healthcare_id.",
-      });
+        message: "No hospital found with the given healthcare_id"
+      })
     }
-    jobData.hospitalName = hospital.hospitalName;
-    jobData.location = hospital.location;
-    const newJobPost = new JobPost(jobData);
-    await newJobPost.save();
+
+    jobData.hospitalName = hospital.hospitalName
+    jobData.location = hospital.location
+
+    const newJobPost = new JobPost(jobData)
+    await newJobPost.save()
 
     res.status(201).json({
       message: "Hospital job post created successfully",
-      data: newJobPost,
-    });
+      data: newJobPost
+    })
   } catch (error) {
-    console.error("Error creating hospital job post:", error);
+    console.error("Error creating hospital job post", error)
     res.status(500).json({
       message: "Error creating hospital job post",
-      error: error.message,
-    });
+      error: error.message
+    })
   }
-};
+}
+
 
 
 const getAllHospitalJobPosts = async (req, res) => {
