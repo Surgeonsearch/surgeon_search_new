@@ -152,6 +152,7 @@ const createHospitalJobPost = async (req, res) => {
       })
     }
 
+    // auto fetch hospital name and location
     const hospital = await HospitalProfile.findOne({
       healthcare_id: jobData.healthcare_id
     }).select("hospitalName location")
@@ -165,6 +166,18 @@ const createHospitalJobPost = async (req, res) => {
     jobData.hospitalName = hospital.hospitalName
     jobData.location = hospital.location
 
+    // auto status logic based on applicationDeadline
+    if (jobData.applicationDeadline) {
+      const deadline = new Date(jobData.applicationDeadline)
+      const today = new Date()
+
+      if (deadline > today) {
+        jobData.status = "Active"
+      } else {
+        jobData.status = "closed"
+      }
+    }
+
     const newJobPost = new JobPost(jobData)
     await newJobPost.save()
 
@@ -172,14 +185,15 @@ const createHospitalJobPost = async (req, res) => {
       message: "Hospital job post created successfully",
       data: newJobPost
     })
+
   } catch (error) {
-    console.error("Error creating hospital job post", error)
     res.status(500).json({
       message: "Error creating hospital job post",
       error: error.message
     })
   }
 }
+
 
 
 

@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
 const path = require("path");
 require("./cron/cronjob");  
+require("./cron/cronjobjobstatus");
 const signin_signup = require('./routes/signuproutes');
 const surgeonprofile = require('./routes/surgeonProfileRoutes');
 const doctorprofile = require('./routes/hospitalProfileRoutes');

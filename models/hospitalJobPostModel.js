@@ -70,7 +70,7 @@ salaryRange: {
     },
   status: {
       type: String,
-      enum: ["job filled", "extended", "closed"],
+      enum: ["job filled", "extended", "closed","Active"],
     },
   },
   { timestamps: true }
