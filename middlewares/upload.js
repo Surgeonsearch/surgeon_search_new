@@ -54,15 +54,26 @@ const storage = multer.diskStorage({
   }
 });
 
-// File filter — ACCEPT ALL FILE TYPES
+// File Filter
 const fileFilter = (req, file, cb) => {
-  cb(null, true); // Always accept
+  if (file.fieldname === "profilePicture") {
+    // Allow ONLY images
+    const allowedImages = /jpg|jpeg|png|webp/;
+    const ext = path.extname(file.originalname).toLowerCase();
+
+    if (!allowedImages.test(ext)) {
+      return cb(new Error("Only image files allowed for profilePicture"));
+    }
+  }
+
+  // For all other files → allow everything
+  cb(null, true);
 };
 
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB
 });
 
 module.exports = upload;

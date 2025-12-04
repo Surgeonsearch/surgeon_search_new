@@ -73,30 +73,44 @@ const getHospitalProfileById = async (req, res) => {
   try {
     const { healthcare_id } = req.params;
 
-    // Find by custom healthcare_id field (NOT _id)
+    if (!healthcare_id) {
+      return res.status(400).json({
+        message: "healthcare_id is required"
+      });
+    }
+
+    // Fetch profile by custom healthcare_id (NOT by _id)
     const profile = await HospitalProfile.findOne({ healthcare_id }).select(
       "hospitalName location email hospitalWebsite hospitalOverview departmentsAvailable hospitalLogo"
     );
 
-    const hospitalLogo = profile?.hospitalLogo
+    console.log("Fetched Profile:", profile); // DEBUG
+
+    if (!profile) {
+      return res.status(404).json({
+        message: "Hospital profile not found for this healthcare_id",
+      });
+    }
+
+    // Build logo URL ONLY if value exists
+    const hospitalLogo = profile.hospitalLogo
       ? `http://13.203.67.154:3000/${profile.hospitalLogo}`
       : null;
 
     res.status(200).json({
       message: "Hospital profile fetched successfully",
-      data: profile
-        ? {
-            hospitalName: profile.hospitalName,
-            location: profile.location,
-            email: profile.email,
-            hospitalWebsite: profile.hospitalWebsite,
-            hospitalOverview: profile.hospitalOverview,
-            departmentsAvailable: profile.departmentsAvailable,
-            hospitalLogo,
-          }
-        : null,
+      data: {
+        hospitalName: profile.hospitalName,
+        location: profile.location,
+        email: profile.email,
+        hospitalWebsite: profile.hospitalWebsite,
+        hospitalOverview: profile.hospitalOverview,
+        departmentsAvailable: profile.departmentsAvailable,
+        hospitalLogo,
+      },
     });
   } catch (error) {
+    console.error("Error Details:", error); // DEBUG
     res.status(500).json({
       message: "Error fetching hospital profile",
       error: error.message,
