@@ -19,9 +19,27 @@ const JobApplicationSchema = new mongoose.Schema(
     cvResume: { type: String },
     linkedIn: { type: String },
     notes: { type: String },
-      status: {
+    status: {
       type: String,
-      enum: ["shortlisted", "rejected","interview scheduled"],
+      enum: ["Applied", "rejected", "interview scheduled"],
+      default:"Applied",
+    },
+    isinterviewscheduled: {
+      type: Boolean,
+      default: false,
+    },
+    interviewDate: {
+      type: Date,
+    },
+    startTime: {
+      type: String,
+    },
+    endTime: {
+      type: String,
+    },
+    interviewMode: {
+      type: String,
+      enum: ["In-person", "Online"],
     },
   },
   { timestamps: true }

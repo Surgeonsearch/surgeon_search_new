@@ -80,34 +80,34 @@ const getAppliedJobsByJobId = async (req, res) => {
 
 const editAppliedJobsByJobId = async (req, res) => {
   try {
-    const { _id } = req.params;
+    const { healthcare_id } = req.params
 
-    if (!_id) {
-      return res.status(400).json({ message: "_id is required." });
+    if (!healthcare_id) {
+      return res.status(400).json({ message: "healthcare_id is required" })
     }
 
-    const updatedApplication = await JobApplication.findByIdAndUpdate(
-      _id,
+    const updatedApplication = await JobApplication.findOneAndUpdate(
+      { healthcare_id },
       req.body,
       { new: true }
-    ).lean();
+    ).lean()
 
     if (!updatedApplication) {
-      return res.status(404).json({ message: "Application not found." });
+      return res.status(404).json({ message: "Application not found" })
     }
 
     return res.status(200).json({
-      message: "Application updated successfully.",
-      data: updatedApplication,
-    });
+      message: "Application updated successfully",
+      data: updatedApplication
+    })
 
   } catch (error) {
     return res.status(500).json({
-      message: "Server error.",
-      error: error.message,
-    });
+      message: "Server error",
+      error: error.message
+    })
   }
-};
+}
 
 
 const getAppliedJobsByHealthcare = async (req, res) => {
