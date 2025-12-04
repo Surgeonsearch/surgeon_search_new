@@ -73,12 +73,11 @@ const getHospitalProfileById = async (req, res) => {
   try {
     const { healthcare_id } = req.params;
 
-    // Fetch only the required fields including hospitalLogo
-    const profile = await HospitalProfile.findById(healthcare_id).select(
+    // Find by custom healthcare_id field (NOT _id)
+    const profile = await HospitalProfile.findOne({ healthcare_id }).select(
       "hospitalName location email hospitalWebsite hospitalOverview departmentsAvailable hospitalLogo"
     );
 
-    // Construct full URL for hospitalLogo
     const hospitalLogo = profile?.hospitalLogo
       ? `http://13.203.67.154:3000/${profile.hospitalLogo}`
       : null;
@@ -104,6 +103,7 @@ const getHospitalProfileById = async (req, res) => {
     });
   }
 };
+
 
 const eligiblecheckforjobpost = async (req, res) => {
   try {
