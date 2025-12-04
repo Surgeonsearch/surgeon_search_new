@@ -152,84 +152,93 @@ const eligiblecheckforjobpost = async (req, res) => {
 
 const createHospitalJobPost = async (req, res) => {
   try {
-    const jobData = req.body
+    const jobData = req.body;
 
     if (!jobData.jobTitle || !jobData.department || !jobData.jobType) {
       return res.status(400).json({
         message: "Job Title Department and Job Type are required fields"
-      })
+      });
     }
 
     if (!jobData.healthcare_id) {
       return res.status(400).json({
         message: "Healthcare ID is required to create a job post"
-      })
+      });
     }
 
-    // auto fetch hospital name and location
+    // auto fetch hospital name, location, logo
     const hospital = await HospitalProfile.findOne({
       healthcare_id: jobData.healthcare_id
-    }).select("hospitalName location")
+    }).select("hospitalName location hospitalLogo");
 
     if (!hospital) {
       return res.status(404).json({
         message: "No hospital found with the given healthcare_id"
-      })
+      });
     }
 
-    jobData.hospitalName = hospital.hospitalName
-    jobData.location = hospital.location
+    jobData.hospitalName = hospital.hospitalName;
+    jobData.location = hospital.location;
+    jobData.hospitalLogo = hospital.hospitalLogo;
 
-    // auto status logic based on applicationDeadline
+    // auto status logic
     if (jobData.applicationDeadline) {
-      const deadline = new Date(jobData.applicationDeadline)
-      const today = new Date()
+      const deadline = new Date(jobData.applicationDeadline);
+      const today = new Date();
 
-      if (deadline > today) {
-        jobData.status = "Active"
-      } else {
-        jobData.status = "closed"
-      }
+      jobData.status = deadline > today ? "Active" : "closed";
     }
 
-    const newJobPost = new JobPost(jobData)
-    await newJobPost.save()
+    const newJobPost = new JobPost(jobData);
+    await newJobPost.save();
 
     res.status(201).json({
       message: "Hospital job post created successfully",
       data: newJobPost
-    })
+    });
 
   } catch (error) {
     res.status(500).json({
       message: "Error creating hospital job post",
       error: error.message
-    })
+    });
   }
-}
+};
 
 
 
 
 const getAllHospitalJobPosts = async (req, res) => {
   try {
-    // Filters coming from JSON body
     let filters = { ...req.body };
 
-    // Convert numbers from string → number
+    // Convert numeric strings to numbers
     Object.keys(filters).forEach(key => {
       if (!isNaN(filters[key])) {
         filters[key] = Number(filters[key]);
       }
     });
 
-    const jobPosts = await JobPost.find(filters).sort({ createdAt: -1 });
+    // Fetch job posts
+    const jobPosts = await JobPost.find(filters).sort({ createdAt: -1 }).lean();
+
+    // Add prefix to hospitalLogo
+    const prefix = "http://13.203.67.154:3000/";
+
+    const updatedPosts = jobPosts.map(post => {
+      return {
+        ...post,
+        hospitalLogo: post.hospitalLogo
+          ? prefix + post.hospitalLogo
+          : null
+      };
+    });
 
     res.status(200).json({
       message: "Hospital job posts fetched successfully",
-      count: jobPosts.length,
+      count: updatedPosts.length,
       appliedFilters: filters,
-      data: jobPosts
+      data: updatedPosts
     });
 
   } catch (error) {
@@ -239,6 +248,7 @@ const getAllHospitalJobPosts = async (req, res) => {
     });
   }
 };
+
 
 
 const getJobsByHospital = async (req, res) => {

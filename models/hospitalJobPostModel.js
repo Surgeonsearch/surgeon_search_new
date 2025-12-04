@@ -72,6 +72,9 @@ salaryRange: {
       type: String,
       enum: ["job filled", "extended", "closed","Active"],
     },
+        hospitalLogo: {
+      type: String, // store file URL or path
+    },
   },
   { timestamps: true }
 );
