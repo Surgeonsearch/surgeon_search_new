@@ -12,6 +12,9 @@ const hospitalLogoDir = path.join(baseDir, "hospital_logos");
 const highestDegreeDir = path.join(baseDir, "highest_degree_pdfs");
 const logBookDir = path.join(baseDir, "log_books");
 
+//  NEW FOLDER FOR CV RESUME
+const cvResumeApplyDir = path.join(baseDir, "cvresumeinjobapply");
+
 // Create folders if not exist
 [
   baseDir,
@@ -19,7 +22,8 @@ const logBookDir = path.join(baseDir, "log_books");
   hospitalLogoDir,
   jobAppsDir,
   highestDegreeDir,
-  logBookDir
+  logBookDir,
+  cvResumeApplyDir   //  NEW FOLDER CREATED
 ].forEach((dir) => {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -31,14 +35,23 @@ const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     if (file.fieldname === "profilePicture") {
       cb(null, profilePicDir);
+
+    // ❗ CV upload for job apply
+    } else if (file.fieldname === "cvResume") {
+      cb(null, cvResumeApplyDir);
+
     } else if (file.fieldname === "cv") {
       cb(null, jobAppsDir);
+
     } else if (file.fieldname === "highestDegree") {
       cb(null, highestDegreeDir);
+
     } else if (file.fieldname === "uploadLogBook") {
       cb(null, logBookDir);
+
     } else if (file.fieldname === "hospitalLogo") {
       cb(null, hospitalLogoDir);
+
     } else {
       cb(null, baseDir);
     }
@@ -57,7 +70,6 @@ const storage = multer.diskStorage({
 // File Filter
 const fileFilter = (req, file, cb) => {
   if (file.fieldname === "profilePicture") {
-    // Allow ONLY images
     const allowedImages = /jpg|jpeg|png|webp/;
     const ext = path.extname(file.originalname).toLowerCase();
 
@@ -66,7 +78,6 @@ const fileFilter = (req, file, cb) => {
     }
   }
 
-  // For all other files → allow everything
   cb(null, true);
 };
 

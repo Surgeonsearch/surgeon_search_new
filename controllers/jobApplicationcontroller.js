@@ -1,10 +1,17 @@
 const JobApplication = require("../models/JobApplicationmodel");
+const SurgeonProfile =require("../models/surgeonprofile")
 
 const applyForJob = async (req, res) => {
   try {
+
+    // convert absolute path → relative path
+    const filePath = req.file
+      ? req.file.path.replace(/.*uploads[\\/]/, "uploads/")
+      : null;
+
     const applicationData = {
-      ...req.body,                 // includes jobId, healthcare_id, surgeonprofile_id
-      cvResume: req.file ? req.file.path : null,
+      ...req.body,
+      cvResume: filePath,
     };
 
     const application = await JobApplication.create(applicationData);
@@ -50,6 +57,8 @@ const getAppliedJobsBySurgeon = async (req, res) => {
   }
 };
 
+const FILE_BASE_URL = "http://13.203.67.154:3000/";
+
 const getAppliedJobsByJobId = async (req, res) => {
   try {
     const { job_id } = req.params;
@@ -58,25 +67,60 @@ const getAppliedJobsByJobId = async (req, res) => {
       return res.status(400).json({ message: "job_id is required." });
     }
 
-    const appliedJobs = await JobApplication.find({ job_id }).lean();
+    // Fetch job applications
+    let appliedJobs = await JobApplication.find({ job_id }).lean();
 
     if (appliedJobs.length === 0) {
       return res.status(404).json({ message: "No applications found." });
     }
 
+    // Loop through each application and attach surgeon profile
+    const finalData = await Promise.all(
+      appliedJobs.map(async (app) => {
+        console.log("\nChecking surgeonprofile_id:", app.surgeonprofile_id);
+
+        // Find surgeon where profile_id matches surgeonprofile_id
+        const surgeon = await SurgeonProfile.findOne({
+          profile_id: app.surgeonprofile_id,   // 👈 MATCHING RIGHT FIELD
+        }).lean();
+
+        if (!surgeon) {
+          console.log("❌ No surgeon found for:", app.surgeonprofile_id);
+        } else {
+          console.log("✅ Surgeon Found:", surgeon.profile_id);
+        }
+
+        return {
+          ...app,
+          profilePicture: surgeon?.profilePicture
+            ? FILE_BASE_URL + surgeon.profilePicture
+            : null,
+          cv: surgeon?.cv
+            ? FILE_BASE_URL + surgeon.cv
+            : null,
+
+            cvResume: app.cvResume
+        ? FILE_BASE_URL + app.cvResume   // ✅ THIS RETURNS FULL URL
+        : null,
+        };
+      })
+    );
+
     return res.status(200).json({
       message: "Applied jobs fetched successfully.",
-      count: appliedJobs.length,
-      data: appliedJobs,
+      count: finalData.length,
+      data: finalData,
     });
 
   } catch (error) {
+    console.log("ERROR:", error);
     return res.status(500).json({
       message: "Server error.",
       error: error.message,
     });
   }
 };
+
 
 const editAppliedJobsByJobId = async (req, res) => {
   try {
@@ -118,19 +162,52 @@ const getAppliedJobsByHealthcare = async (req, res) => {
       return res.status(400).json({ message: "healthcare_id is required." });
     }
 
+    // Get job applications belonging to this healthcare
     const appliedJobs = await JobApplication.find({ healthcare_id }).lean();
 
     if (appliedJobs.length === 0) {
       return res.status(404).json({ message: "No applications found." });
     }
 
+    // Add surgeon profile data based on surgeonprofile_id -> profile_id match
+    const finalData = await Promise.all(
+      appliedJobs.map(async (app) => {
+        console.log("Checking surgeonprofile_id:", app.surgeonprofile_id);
+
+        // Match with SurgeonProfile.profile_id
+        const surgeon = await SurgeonProfile.findOne({
+          profile_id: app.surgeonprofile_id,
+        }).lean();
+
+        if (!surgeon) {
+          console.log("❌ No surgeon found for:", app.surgeonprofile_id);
+        } else {
+          console.log("✅ Surgeon found:", surgeon.profile_id);
+        }
+
+        return {
+          ...app,
+          profilePicture: surgeon?.profilePicture
+            ? FILE_BASE_URL + surgeon.profilePicture
+            : null,
+          cv: surgeon?.cv
+            ? FILE_BASE_URL + surgeon.cv
+            : null,
+            cvResume: app.cvResume
+        ? FILE_BASE_URL + app.cvResume   // ✅ THIS RETURNS FULL URL
+        : null,
+        };
+      })
+    );
+
     return res.status(200).json({
       message: "Applied jobs fetched successfully.",
-      count: appliedJobs.length,
-      data: appliedJobs,
+      count: finalData.length,
+      data: finalData,
     });
 
   } catch (error) {
+    console.log("ERROR:", error);
     return res.status(500).json({
       message: "Server error.",
       error: error.message,

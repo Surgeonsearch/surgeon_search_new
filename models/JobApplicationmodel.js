@@ -41,6 +41,10 @@ const JobApplicationSchema = new mongoose.Schema(
       type: String,
       enum: ["In-person", "Online"],
     },
+      isCvFromProfile: {
+      type: Boolean,
+       default: false,
+    },
   },
   { timestamps: true }
 );
