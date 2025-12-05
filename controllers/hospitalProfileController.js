@@ -249,13 +249,18 @@ const createHospitalJobPost = async (req, res) => {
     jobData.hospitalLogo = hospital.hospitalLogo;
 
     // auto status logic
-    if (jobData.applicationDeadline) {
-      const deadline = new Date(jobData.applicationDeadline);
-      const today = new Date();
+if (!jobData.status) {
+  // User did NOT send status → use deadline to decide
+  if (jobData.applicationDeadline) {
+    const deadline = new Date(jobData.applicationDeadline);
+    const today = new Date();
 
-      jobData.status = deadline > today ? "Active" : "closed";
-    }
-
+    jobData.status = deadline > today ? "Active" : "Closed";
+  } else {
+    // If no status and no deadline, default to Active
+    jobData.status = "Active";
+  }
+}
     const newJobPost = new JobPost(jobData);
     await newJobPost.save();
 
