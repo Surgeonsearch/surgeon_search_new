@@ -5,7 +5,9 @@ const { applyForJob,getAppliedJobsBySurgeon,getAppliedJobsByJobId,getAppliedJobs
 
 router.post(
   "/apply",
-  upload.single("cvResume"),
+  upload.fields([
+    { name: "cvResume", maxCount: 1 }
+  ]),
   applyForJob
 )
 
