@@ -1,36 +1,28 @@
 const SurgeonProfile = require("../models/surgeonprofile");
 
 const getProfileInfoHandler = async (profile_id) => {
-  const profile = await SurgeonProfile.findOne(
-    { profile_id: profile_id },
-    {
-      fullName: 1,
-      profilePicture: 1,
-      summaryProfile: 1,
-      speciality: 1,
-      workExperience: 1,
-    }
-  );
+  const profile = await SurgeonProfile.findOne({ profile_id }).lean();
 
   if (!profile) return null;
 
-  const workExperience = profile.workExperience.map(exp => ({
+  // Format work experience
+  const workExperience = profile.workExperience?.map(exp => ({
     designation: exp.designation,
     healthcareOrganization: exp.healthcareOrganization,
     from: exp.from ? new Date(exp.from).getFullYear() : null,
     to: exp.to ? new Date(exp.to).getFullYear() : null,
     location: exp.location,
-  }));
+  })) || [];
 
+  // Convert profile picture URL
   const profilePicUrl = profile.profilePicture
     ? `http://13.203.67.154:3000/${profile.profilePicture}`
     : null;
 
+  // Return EVERYTHING from profile + formatted fields
   return {
-    fullName: profile.fullName,
+    ...profile, // includes all original fields
     profilePicture: profilePicUrl,
-    about: profile.summaryProfile,
-    speciality: profile.speciality,
     workExperience,
   };
 };

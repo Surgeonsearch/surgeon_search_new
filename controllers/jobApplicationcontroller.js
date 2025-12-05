@@ -1,5 +1,6 @@
 const JobApplication = require("../models/JobApplicationmodel");
 const SurgeonProfile =require("../models/surgeonprofile")
+const HospitalProfile = require("../models/hospitalProfileModel");
 
 const applyForJob = async (req, res) => {
   try {
@@ -43,10 +44,33 @@ const getAppliedJobsBySurgeon = async (req, res) => {
       return res.status(404).json({ message: "No applications found." });
     }
 
+    const FILE_BASE_URL = "http://13.203.67.154:3000/";
+
+    // 👉 Add hospital logo prefix for each job
+    const finalData = await Promise.all(
+      appliedJobs.map(async (job) => {
+        
+        // find hospital profile using healthcare_id
+        const hospital = await HospitalProfile.findOne({
+          healthcare_id: job.healthcare_id
+        }).lean();
+
+        // extract hospitalLogo
+        const hospitalLogo = hospital?.hospitalLogo
+          ? FILE_BASE_URL + hospital.hospitalLogo
+          : null;
+
+        return {
+          ...job,
+          hospitalLogo
+        };
+      })
+    );
+
     return res.status(200).json({
       message: "Applied jobs fetched successfully.",
-      count: appliedJobs.length,
-      data: appliedJobs,
+      count: finalData.length,
+      data: finalData,
     });
 
   } catch (error) {

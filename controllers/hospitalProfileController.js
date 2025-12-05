@@ -146,12 +146,8 @@ const getHospitalProfileById = async (req, res) => {
       });
     }
 
-    // Fetch profile by custom healthcare_id (NOT by _id)
-    const profile = await HospitalProfile.findOne({ healthcare_id }).select(
-      "hospitalName location email hospitalWebsite hospitalOverview departmentsAvailable hospitalLogo"
-    );
-
-    console.log("Fetched Profile:", profile); // DEBUG
+    // Fetch FULL hospital profile by healthcare_id
+    const profile = await HospitalProfile.findOne({ healthcare_id }).lean();
 
     if (!profile) {
       return res.status(404).json({
@@ -159,25 +155,21 @@ const getHospitalProfileById = async (req, res) => {
       });
     }
 
-    // Build logo URL ONLY if value exists
+    // Convert logo URL only if exists
     const hospitalLogo = profile.hospitalLogo
       ? `http://13.203.67.154:3000/${profile.hospitalLogo}`
       : null;
 
+    // Return everything + updated logo URL
     res.status(200).json({
       message: "Hospital profile fetched successfully",
       data: {
-        hospitalName: profile.hospitalName,
-        location: profile.location,
-        email: profile.email,
-        hospitalWebsite: profile.hospitalWebsite,
-        hospitalOverview: profile.hospitalOverview,
-        departmentsAvailable: profile.departmentsAvailable,
-        hospitalLogo,
+        ...profile,
+        hospitalLogo
       },
     });
+
   } catch (error) {
-    console.error("Error Details:", error); // DEBUG
     res.status(500).json({
       message: "Error fetching hospital profile",
       error: error.message,
@@ -382,9 +374,20 @@ const getHospitalJobPostforsurgeon = async (req, res) => {
       return res.status(404).json({ message: "Job post not found." });
     }
 
+    // ----- ADD PREFIX HERE ONLY -----
+    const prefix = "http://13.203.67.154:3000/";
+
+    // Convert mongoose document → plain object
+    const jobObj = job.toObject();
+
+    jobObj.hospitalLogo = jobObj.hospitalLogo
+      ? prefix + jobObj.hospitalLogo
+      : null;
+    // ---------------------------------
+
     res.status(200).json({
       message: "Job post fetched successfully.",
-      data: job,
+      data: jobObj,
     });
   } catch (error) {
     console.error("Error fetching job post:", error);
@@ -394,6 +397,7 @@ const getHospitalJobPostforsurgeon = async (req, res) => {
     });
   }
 };
+
 
 const JobPostForHospitalEdit = async (req, res) => {
   try {
