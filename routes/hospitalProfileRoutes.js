@@ -10,7 +10,8 @@ const {
   getJobsByHospital,
   getHospitalJobPostforsurgeon,
   JobPostForHospitalEdit,
-  eligiblecheckforjobpost
+  eligiblecheckforjobpost,
+  editHospitalProfile
 } = require("../controllers/hospitalProfileController");
 
 const textParser = multer().none();
@@ -18,6 +19,11 @@ router.post(
   "/add",
   upload.fields([{ name: "hospitalLogo", maxCount: 1 }]),
   createHospitalProfile
+);
+router.put(
+  "/edit/:healthcare_id",
+  upload.fields([{ name: "hospitalLogo", maxCount: 1 }]),
+  editHospitalProfile
 );
 
 router.get("/healthcare-profile/:healthcare_id", getHospitalProfileById);

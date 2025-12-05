@@ -46,6 +46,68 @@ const createProfile = async (req, res) => {
   }
 }
 
+const editSurgeonProfile = async (req, res) => {
+  try {
+    const { profile_id } = req.params;
+
+    if (!profile_id) {
+      return res.status(400).json({ message: "profile_id is required" });
+    }
+
+    let updateData = { ...req.body };
+
+    // --- Handle uploaded files ---
+    if (req.files["profilePicture"]) {
+      updateData.profilePicture = path.join(
+        "uploads/profile_pictures",
+        req.files["profilePicture"][0].filename
+      );
+    }
+
+    if (req.files["cv"]) {
+      updateData.cv = path.join(
+        "uploads/job_applications",
+        req.files["cv"][0].filename
+      );
+    }
+
+    if (req.files["highestDegree"]) {
+      updateData.highestDegree = path.join(
+        "uploads/highest_degree_pdfs",
+        req.files["highestDegree"][0].filename
+      );
+    }
+
+    if (req.files["uploadLogBook"]) {
+      updateData.uploadLogBook = path.join(
+        "uploads/log_books",
+        req.files["uploadLogBook"][0].filename
+      );
+    }
+
+    // Update based on profile_id field (NOT _id)
+    const updatedProfile = await SurgeonProfile.findOneAndUpdate(
+      { profile_id: profile_id }, // condition
+      updateData,                 // new data
+      { new: true }               // return updated doc
+    );
+
+    if (!updatedProfile) {
+      return res.status(404).json({
+        message: "Profile not found for given profile_id"
+      });
+    }
+
+    res.status(200).json({
+      message: "Profile updated successfully",
+      updatedProfile
+    });
+
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
+
 
 const profileinfo = async (req, res) => {
   try {
@@ -63,4 +125,4 @@ const profileinfo = async (req, res) => {
   }
 };
 
-module.exports = { createProfile,profileinfo };
+module.exports = { createProfile,profileinfo,editSurgeonProfile };

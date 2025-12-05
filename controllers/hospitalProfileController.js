@@ -69,6 +69,73 @@ const createHospitalProfile = async (req, res) => {
   }
 };
 
+const editHospitalProfile = async (req, res) => {
+  try {
+    const { healthcare_id } = req.params;
+
+    if (!healthcare_id) {
+      return res.status(400).json({
+        message: "healthcare_id is required",
+      });
+    }
+
+    // Fetch existing profile
+    const existingProfile = await HospitalProfile.findOne({ healthcare_id });
+
+    if (!existingProfile) {
+      return res.status(404).json({
+        message: "Hospital profile not found",
+      });
+    }
+
+    // Fields user is allowed to update
+    const allowedUpdates = {
+      hospitalName: req.body.hospitalName,
+      phoneNumber: req.body.phoneNumber,
+      email: req.body.email,
+      location: req.body.location,
+      hospitalOverview: req.body.hospitalOverview,
+      hospitalWebsite: req.body.hospitalWebsite,
+      departmentsAvailable: req.body.departmentsAvailable,
+      hrContact: req.body.hrContact,
+      termsAccepted: req.body.termsAccepted,
+      paymentAmount: existingProfile.paymentAmount, // DO NOT CHANGE PAYMENT LOGIC
+    };
+
+    // Upload new logo if provided
+    if (req.files && req.files["hospitalLogo"]) {
+      allowedUpdates.hospitalLogo = path.join(
+        "uploads/hospital_logos",
+        req.files["hospitalLogo"][0].filename
+      );
+    }
+
+    // 🚫 DO NOT UPDATE THESE FIELDS
+    // facilityCategory
+    // hospitalType
+
+    allowedUpdates.facilityCategory = existingProfile.facilityCategory;
+    allowedUpdates.hospitalType = existingProfile.hospitalType;
+
+    // Update document
+    const updatedProfile = await HospitalProfile.findOneAndUpdate(
+      { healthcare_id },
+      allowedUpdates,
+      { new: true }
+    );
+
+    res.status(200).json({
+      message: "Hospital profile updated successfully",
+      data: updatedProfile,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Error updating hospital profile",
+      error: error.message,
+    });
+  }
+};
+
 const getHospitalProfileById = async (req, res) => {
   try {
     const { healthcare_id } = req.params;
@@ -362,4 +429,4 @@ const JobPostForHospitalEdit = async (req, res) => {
 
 
 
-module.exports = { createHospitalProfile,getHospitalProfileById,createHospitalJobPost,getAllHospitalJobPosts,getJobsByHospital,getHospitalJobPostforsurgeon,JobPostForHospitalEdit,eligiblecheckforjobpost};
+module.exports = { createHospitalProfile,getHospitalProfileById,createHospitalJobPost,getAllHospitalJobPosts,getJobsByHospital,getHospitalJobPostforsurgeon,JobPostForHospitalEdit,eligiblecheckforjobpost,editHospitalProfile};
