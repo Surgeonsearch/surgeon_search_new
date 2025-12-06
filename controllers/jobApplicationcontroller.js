@@ -4,8 +4,27 @@ const HospitalProfile = require("../models/hospitalProfileModel");
 
 const applyForJob = async (req, res) => {
   try {
+    const { job_id, surgeonprofile_id } = req.body;
 
-    // convert absolute path → relative path
+    if (!job_id || !surgeonprofile_id) {
+      return res.status(400).json({
+        message: "job_id and surgeonprofile_id are required",
+      });
+    }
+
+    // ✅ Check if already applied
+    const alreadyApplied = await JobApplication.findOne({
+      job_id,
+      surgeonprofile_id,
+    });
+
+    if (alreadyApplied) {
+      return res.status(409).json({
+        message: "You have already applied for this job",
+      });
+    }
+
+    // ✅ convert absolute path → relative path
     const filePath = req.file
       ? req.file.path.replace(/.*uploads[\\/]/, "uploads/")
       : null;
@@ -29,6 +48,7 @@ const applyForJob = async (req, res) => {
     });
   }
 };
+
 
 const getAppliedJobsBySurgeon = async (req, res) => {
   try {
