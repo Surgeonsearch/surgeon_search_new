@@ -1,7 +1,7 @@
-const InterviewSchedule = require("../models/InterviewScheduleModel")
-const JobApplication = require("../models/JobApplicationmodel")
-const surgeonprofile =require("../models/surgeonprofile")
-const mongoose = require("mongoose")
+const InterviewSchedule = require("../models/InterviewScheduleModel");
+const JobApplication = require("../models/JobApplicationmodel");
+const surgeonprofile = require("../models/surgeonprofile");
+const mongoose = require("mongoose");
 
 const addInterviewSchedule = async (req, res) => {
   try {
@@ -14,30 +14,19 @@ const addInterviewSchedule = async (req, res) => {
       });
     }
 
-    // ✅ Find job application
+    // ✅ CHECK DUPLICATE USING JOB + SURGEON
     const jobapp = await JobApplication.findOne({ surgeonprofile_id, job_id });
 
-    if (!jobapp) {
-      return res.status(404).json({
-        message: "No job application found for this surgeon and job"
-      });
-    }
-
-    // ✅ BLOCK RE-SCHEDULING
-    if (jobapp.isinterviewscheduled === true) {
+    // ✅ IF FOUND → BLOCK
+    if (jobapp) {
       return res.status(400).json({
-        message: "Interview already scheduled for this surgeon"
+        message: "Interview already scheduled for this surgeon and job"
       });
     }
 
-    // ✅ Update Job Application
-    jobapp.isinterviewscheduled = true;
-    jobapp.status = "interview scheduled";
-    await jobapp.save();
-
-    // ✅ SAVE EVERYTHING that comes from frontend automatically
+    // ✅ SAVE ALL REQUEST DATA DYNAMICALLY
     const interview = await InterviewSchedule.create({
-      ...req.body,          // ✅ saves ALL incoming fields dynamically
+      ...req.body,
       isinterviewclosed: false
     });
 
@@ -54,29 +43,31 @@ const addInterviewSchedule = async (req, res) => {
   }
 };
 
-const BASE_URL = "http://13.203.67.154:3000/"
+const BASE_URL = "http://13.203.67.154:3000/";
 
 const getAllInterviewScheduled = async (req, res) => {
   try {
-    const { healthcare_id } = req.params
+    const { healthcare_id } = req.params;
 
     if (!healthcare_id) {
       return res.status(400).json({
         message: "healthcare_id is required in params",
-      })
+      });
     }
 
     // ✅ Only fetch interviews where isinterviewclosed is false
     const interviews = await InterviewSchedule.find({
       healthcare_id,
-      isinterviewclosed: false
-    })
+      isinterviewclosed: false,
+    });
 
     const enrichedData = await Promise.all(
       interviews.map(async (item) => {
-        const profile = await surgeonprofile.findOne({
-          profile_id: item.surgeonprofile_id
-        }).select("fullName profilePicture")
+        const profile = await surgeonprofile
+          .findOne({
+            profile_id: item.surgeonprofile_id,
+          })
+          .select("fullName profilePicture");
 
         return {
           ...item.toObject(),
@@ -84,20 +75,20 @@ const getAllInterviewScheduled = async (req, res) => {
           profilePicture: profile?.profilePicture
             ? `${BASE_URL}${profile.profilePicture}`
             : null,
-        }
+        };
       })
-    )
+    );
 
     return res.status(200).json({
       message: "Interviews fetched successfully",
       data: enrichedData,
-    })
+    });
   } catch (error) {
     return res.status(500).json({
       message: "Server error",
       error: error.message,
-    })
+    });
   }
-}
+};
 
-module.exports = { addInterviewSchedule,getAllInterviewScheduled };
+module.exports = { addInterviewSchedule, getAllInterviewScheduled };
