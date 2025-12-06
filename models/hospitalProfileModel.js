@@ -53,6 +53,7 @@ const hospitalProfileSchema = new mongoose.Schema(
             "Dermatology",
             "Radiology",
             "Gastroenterology",
+            "Interventionists",
           ],
         },
       ],

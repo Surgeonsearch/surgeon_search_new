@@ -1,6 +1,7 @@
 const HospitalProfile = require("../models/hospitalProfileModel");
 const sign_up = require("../models/signup");
 const JobPost = require("../models/hospitalJobPostModel");
+const InterviewSchedule = require("../models/InterviewScheduleModel")
 const path = require("path"); 
 const createHospitalProfile = async (req, res) => {
   try {
@@ -399,42 +400,56 @@ const getHospitalJobPostforsurgeon = async (req, res) => {
 };
 
 
+
+
 const JobPostForHospitalEdit = async (req, res) => {
   try {
-    const { id } = req.params;
-    const updateData = req.body;
+    const { id } = req.params
+    const updateData = req.body
 
     if (!id) {
-      return res.status(400).json({ message: "Job ID is required." });
+      return res.status(400).json({ message: "Job ID is required." })
     }
 
     if (!updateData || Object.keys(updateData).length === 0) {
-      return res.status(400).json({ message: "No data provided to update." });
+      return res.status(400).json({ message: "No data provided to update." })
     }
 
+    // ✅ Update Job Post
     const updatedJob = await JobPost.findByIdAndUpdate(
       id,
       updateData,
       { new: true, runValidators: true }
-    ).lean();
+    ).lean()
 
     if (!updatedJob) {
-      return res.status(404).json({ message: "Job post not found." });
+      return res.status(404).json({ message: "Job post not found." })
+    }
+
+    // ✅ IF STATUS IS CLOSED → CLOSE ALL INTERVIEWS
+    if (req.body.status === "closed" && updatedJob.healthcare_id) {
+      console.log("Closing interviews for healthcare_id:", updatedJob.healthcare_id)
+
+      await InterviewSchedule.updateMany(
+        { healthcare_id: updatedJob.healthcare_id },
+        { $set: { isinterviewclosed: true } }
+      )
     }
 
     return res.status(200).json({
       message: "Job post updated successfully.",
       data: updatedJob,
-    });
+    })
 
   } catch (error) {
-    console.error("Error updating job post:", error);
+    console.error("Error updating job post:", error)
+
     return res.status(500).json({
       message: "Internal server error.",
       error: error.message,
-    });
+    })
   }
-};
+}
 
 
 

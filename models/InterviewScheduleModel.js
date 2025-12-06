@@ -32,10 +32,15 @@ const interviewSchema = new mongoose.Schema(
     confirmAgreement: {
       type: Boolean,
     },
+    isinterviewclosed:{
+      type: Boolean,
+      default: false,
+    },
         interviewMode: {
       type: String,
       enum: ["In-person", "Online"],
     },
+    
   },
   { timestamps: true }
 );

@@ -5,23 +5,36 @@ const mongoose = require("mongoose")
 
 const addInterviewSchedule = async (req, res) => {
   try {
-    const { surgeonprofile_id, healthcare_id, interviewDate, startTime, endTime, interviewMode } = req.body;
+    const {
+      surgeonprofile_id,
+      job_id,
+      interviewDate,
+      startTime,
+      endTime,
+      interviewMode,
+      additionalInstructions,
+      coordinatorName,
+      coordinatorPhone,
+      confirmAgreement
+    } = req.body;
 
-    const jobapp = await JobApplication.findOne({ surgeonprofile_id, healthcare_id });
+    // ✅ Find job application using surgeonprofile_id + job_id
+    const jobapp = await JobApplication.findOne({ surgeonprofile_id, job_id });
 
     if (!jobapp) {
       return res.status(404).json({
-        message: "No job application found for this surgeon profile"
+        message: "No job application found for this surgeon and job"
       });
     }
 
-    // ✅ BLOCK RE-SCHEDULING
+    //  BLOCK RE-SCHEDULING
     if (jobapp.isinterviewscheduled === true) {
       return res.status(400).json({
         message: "Interview already scheduled for this surgeon"
       });
     }
 
+    //  Update Job Application
     jobapp.isinterviewscheduled = true;
     jobapp.interviewDate = interviewDate;
     jobapp.startTime = startTime;
@@ -31,13 +44,19 @@ const addInterviewSchedule = async (req, res) => {
 
     await jobapp.save();
 
+    //  Create Interview Schedule with ALL model fields
     const interview = await InterviewSchedule.create({
       surgeonprofile_id,
-      healthcare_id,
+      job_id,
       interviewDate,
       startTime,
       endTime,
-      interviewMode
+      interviewMode,
+      additionalInstructions,
+      coordinatorName,
+      coordinatorPhone,
+      confirmAgreement,
+      isinterviewclosed: false
     });
 
     return res.status(201).json({
@@ -65,7 +84,11 @@ const getAllInterviewScheduled = async (req, res) => {
       })
     }
 
-    const interviews = await InterviewSchedule.find({ healthcare_id })
+    // ✅ Only fetch interviews where isinterviewclosed is false
+    const interviews = await InterviewSchedule.find({
+      healthcare_id,
+      isinterviewclosed: false
+    })
 
     const enrichedData = await Promise.all(
       interviews.map(async (item) => {
