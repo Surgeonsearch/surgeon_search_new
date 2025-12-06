@@ -14,17 +14,20 @@ const addInterviewSchedule = async (req, res) => {
       });
     }
 
-    // ✅ CHECK DUPLICATE USING JOB + SURGEON
-    const jobapp = await JobApplication.findOne({ surgeonprofile_id, job_id });
+    // ✅ CORRECT DUPLICATE CHECK (INTERVIEW SCHEDULE COLLECTION)
+    const alreadyScheduled = await InterviewSchedule.findOne({
+      surgeonprofile_id,
+      job_id
+    });
 
-    // ✅ IF FOUND → BLOCK
-    if (jobapp) {
+    // ✅ BLOCK DUPLICATE EXECUTION
+    if (alreadyScheduled) {
       return res.status(400).json({
-        message: "Interview already scheduled for this surgeon and job"
+        message: "Interview already scheduled for this surgeon"
       });
     }
 
-    // ✅ SAVE ALL REQUEST DATA DYNAMICALLY
+    // ✅ CREATE INTERVIEW
     const interview = await InterviewSchedule.create({
       ...req.body,
       isinterviewclosed: false
@@ -42,6 +45,7 @@ const addInterviewSchedule = async (req, res) => {
     });
   }
 };
+
 
 const BASE_URL = "http://13.203.67.154:3000/";
 
