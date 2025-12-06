@@ -174,15 +174,29 @@ const editAppliedJobsByJobId = async (req, res) => {
       return res.status(400).json({ message: "healthcare_id is required" })
     }
 
-    const updatedApplication = await JobApplication.findOneAndUpdate(
-      { healthcare_id },
-      req.body,
-      { new: true }
-    ).lean()
+    // 1. Fetch current application
+    const existingApplication = await JobApplication.findOne({ healthcare_id })
 
-    if (!updatedApplication) {
+    if (!existingApplication) {
       return res.status(404).json({ message: "Application not found" })
     }
+
+    // 2. Block status downgrade
+    if (
+      existingApplication.status === "interview scheduled" &&
+      req.body.status === "rejected"
+    ) {
+      return res.status(403).json({
+        message: "You cannot change the status from interview scheduled to rejected"
+      })
+    }
+
+    // 3. Update safely
+    const updatedApplication = await JobApplication.findOneAndUpdate(
+      { healthcare_id },
+      { $set: req.body },
+      { new: true, runValidators: true }
+    ).lean()
 
     return res.status(200).json({
       message: "Application updated successfully",
@@ -196,6 +210,7 @@ const editAppliedJobsByJobId = async (req, res) => {
     })
   }
 }
+
 
 
 const getAppliedJobsByHealthcare = async (req, res) => {
