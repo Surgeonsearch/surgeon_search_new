@@ -5,20 +5,16 @@ const mongoose = require("mongoose")
 
 const addInterviewSchedule = async (req, res) => {
   try {
-    const {
-      surgeonprofile_id,
-      job_id,
-      interviewDate,
-      startTime,
-      endTime,
-      interviewMode,
-      additionalInstructions,
-      coordinatorName,
-      coordinatorPhone,
-      confirmAgreement
-    } = req.body;
+    const { surgeonprofile_id, job_id, healthcare_id } = req.body;
 
-    // ✅ Find job application using surgeonprofile_id + job_id
+    // ✅ REQUIRED ID VALIDATION
+    if (!surgeonprofile_id || !job_id || !healthcare_id) {
+      return res.status(400).json({
+        message: "job_id healthcare_id and surgeonprofile_id are required"
+      });
+    }
+
+    // ✅ Find job application
     const jobapp = await JobApplication.findOne({ surgeonprofile_id, job_id });
 
     if (!jobapp) {
@@ -27,35 +23,21 @@ const addInterviewSchedule = async (req, res) => {
       });
     }
 
-    //  BLOCK RE-SCHEDULING
+    // ✅ BLOCK RE-SCHEDULING
     if (jobapp.isinterviewscheduled === true) {
       return res.status(400).json({
         message: "Interview already scheduled for this surgeon"
       });
     }
 
-    //  Update Job Application
+    // ✅ Update Job Application
     jobapp.isinterviewscheduled = true;
-    jobapp.interviewDate = interviewDate;
-    jobapp.startTime = startTime;
-    jobapp.endTime = endTime;
-    jobapp.interviewMode = interviewMode;
     jobapp.status = "interview scheduled";
-
     await jobapp.save();
 
-    //  Create Interview Schedule with ALL model fields
+    // ✅ SAVE EVERYTHING that comes from frontend automatically
     const interview = await InterviewSchedule.create({
-      surgeonprofile_id,
-      job_id,
-      interviewDate,
-      startTime,
-      endTime,
-      interviewMode,
-      additionalInstructions,
-      coordinatorName,
-      coordinatorPhone,
-      confirmAgreement,
+      ...req.body,          // ✅ saves ALL incoming fields dynamically
       isinterviewclosed: false
     });
 
