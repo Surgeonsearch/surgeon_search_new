@@ -59,7 +59,7 @@ const addInterviewSchedule = async (req, res) => {
       {
         $set: {
           isinterviewscheduled: true,           // boolean flag
-          status: "interview_scheduled"        // or whatever field name you use
+          status: "interview scheduled"        // or whatever field name you use
         }
       }
     );
