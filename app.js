@@ -9,6 +9,7 @@ const doctorprofile = require('./routes/hospitalProfileRoutes');
 const jobApplication = require('./routes/JobApplicationroutes');
 const interview = require('./routes/interviewRoutes');
 const paymentRoutes = require('./routes/paymentroute');
+const adminRoutes =require('./routes/AdminRoutes');
 
 class App {
   constructor() {
@@ -42,6 +43,7 @@ class App {
     this.app.use('/api/jobs', jobApplication);
     this.app.use('/api/interview', interview);
     this.app.use('/api/payment', paymentRoutes);
+    this.app.use('/api/admin', adminRoutes);
   }
 
   server() {

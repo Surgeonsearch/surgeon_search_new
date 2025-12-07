@@ -46,16 +46,17 @@ const storage = multer.diskStorage({
   }
 })
 
+// ✅ ONLY profilePicture restricted to images
 const fileFilter = function (req, file, cb) {
   const imageTypes = ["image/jpeg", "image/png", "image/webp"]
 
-  // Only apply validation for profilePicture
   if (file.fieldname === "profilePicture") {
     if (!imageTypes.includes(file.mimetype)) {
-      return cb(new Error("Only .jpg .jpeg .png .webp allowed for profilePicture"))
+      return cb(new Error("Only image files allowed for profilePicture"))
     }
   }
 
+  // ✅ ALL other fields allow any file type
   cb(null, true)
 }
 

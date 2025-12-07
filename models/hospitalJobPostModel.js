@@ -75,6 +75,9 @@ salaryRange: {
         hospitalLogo: {
       type: String, // store file URL or path
     },
+    isKYCVerified: {
+      type: Boolean,
+    },
   },
   { timestamps: true }
 );

@@ -2,10 +2,14 @@ const HospitalProfile = require("../models/hospitalProfileModel");
 const sign_up = require("../models/signup");
 const JobPost = require("../models/hospitalJobPostModel");
 const InterviewSchedule = require("../models/InterviewScheduleModel")
+const mongoose = require("mongoose");
 const path = require("path"); 
 const createHospitalProfile = async (req, res) => {
   try {
-    const profileData = { ...req.body };
+   const profileData = { 
+      ...req.body,
+      isKYCVerified: false 
+    };
 
     // Save hospital logo if uploaded
     if (req.files && req.files["hospitalLogo"]) {
@@ -80,7 +84,7 @@ const editHospitalProfile = async (req, res) => {
       });
     }
 
-    // Fetch existing profile
+    // ✅ Fetch existing profile
     const existingProfile = await HospitalProfile.findOne({ healthcare_id });
 
     if (!existingProfile) {
@@ -89,7 +93,7 @@ const editHospitalProfile = async (req, res) => {
       });
     }
 
-    // Fields user is allowed to update
+    // ✅ Allowed updates
     const allowedUpdates = {
       hospitalName: req.body.hospitalName,
       phoneNumber: req.body.phoneNumber,
@@ -100,10 +104,11 @@ const editHospitalProfile = async (req, res) => {
       departmentsAvailable: req.body.departmentsAvailable,
       hrContact: req.body.hrContact,
       termsAccepted: req.body.termsAccepted,
-      paymentAmount: existingProfile.paymentAmount, // DO NOT CHANGE PAYMENT LOGIC
+      paymentAmount: existingProfile.paymentAmount, // 🔒 PAYMENT LOCKED
+      isKYCVerified: req.body.isKYCVerified // ✅ KYC ALLOWED
     };
 
-    // Upload new logo if provided
+    // ✅ Upload new logo if provided
     if (req.files && req.files["hospitalLogo"]) {
       allowedUpdates.hospitalLogo = path.join(
         "uploads/hospital_logos",
@@ -112,23 +117,34 @@ const editHospitalProfile = async (req, res) => {
     }
 
     // 🚫 DO NOT UPDATE THESE FIELDS
-    // facilityCategory
-    // hospitalType
-
     allowedUpdates.facilityCategory = existingProfile.facilityCategory;
     allowedUpdates.hospitalType = existingProfile.hospitalType;
 
-    // Update document
+    // ✅ Update Hospital Profile
     const updatedProfile = await HospitalProfile.findOneAndUpdate(
       { healthcare_id },
       allowedUpdates,
       { new: true }
     );
 
+    // ✅ SYNC KYC TO ALL JOB POSTS (STRING + OBJECTID SAFE FIX ✅)
+    if (req.body.isKYCVerified === true || req.body.isKYCVerified === "true") {
+      await JobPost.updateMany(
+        {
+          $or: [
+            { healthcare_id: healthcare_id }, // ✅ for STRING
+            { healthcare_id: new mongoose.Types.ObjectId(healthcare_id) } // ✅ for ObjectId
+          ]
+        },
+        { $set: { isKYCVerified: true } }
+      );
+    }
+
     res.status(200).json({
       message: "Hospital profile updated successfully",
       data: updatedProfile,
     });
+
   } catch (error) {
     res.status(500).json({
       message: "Error updating hospital profile",
@@ -229,7 +245,7 @@ const createHospitalJobPost = async (req, res) => {
     // auto fetch hospital name, location, logo
     const hospital = await HospitalProfile.findOne({
       healthcare_id: jobData.healthcare_id
-    }).select("hospitalName location hospitalLogo");
+    }).select("hospitalName location hospitalLogo isKYCVerified");
 
     if (!hospital) {
       return res.status(404).json({
@@ -240,6 +256,7 @@ const createHospitalJobPost = async (req, res) => {
     jobData.hospitalName = hospital.hospitalName;
     jobData.location = hospital.location;
     jobData.hospitalLogo = hospital.hospitalLogo;
+    jobData.isKYCVerified = hospital.isKYCVerified;
 
     // auto status logic
 if (!jobData.status) {
@@ -277,17 +294,24 @@ const getAllHospitalJobPosts = async (req, res) => {
   try {
     let filters = { ...req.body };
 
-    // Convert numeric strings to numbers
+    // ✅ DEFAULT STATUS FILTER (EXCLUDE CLOSED)
+    if (!filters.status) {
+      filters.status = { $in: ["job filled", "extended", "Active"] };
+    }
+
+    // ✅ Convert numeric strings to numbers
     Object.keys(filters).forEach(key => {
       if (!isNaN(filters[key])) {
         filters[key] = Number(filters[key]);
       }
     });
 
-    // Fetch job posts
-    const jobPosts = await JobPost.find(filters).sort({ createdAt: -1 }).lean();
+    // ✅ Fetch job posts
+    const jobPosts = await JobPost.find(filters)
+      .sort({ createdAt: -1 })
+      .lean();
 
-    // Add prefix to hospitalLogo
+    // ✅ Add prefix to hospitalLogo
     const prefix = "http://13.203.67.154:3000/";
 
     const updatedPosts = jobPosts.map(post => {

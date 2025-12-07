@@ -73,6 +73,10 @@ const hospitalProfileSchema = new mongoose.Schema(
     healthcare_id: {
       type: mongoose.Schema.Types.ObjectId,
     },
+    isKYCVerified: {
+      type: Boolean,
+      default: false,
+    },
     paymentAmount: {
       type: Number,
       default: 0,
