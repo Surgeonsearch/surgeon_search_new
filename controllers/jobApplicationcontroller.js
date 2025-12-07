@@ -166,22 +166,30 @@ const getAppliedJobsByJobId = async (req, res) => {
 };
 
 
-const editAppliedJobsByJobId = async (req, res) => {
+const editAppliedJobsBySurgeonAndJobId = async (req, res) => {
   try {
-    const { healthcare_id } = req.params
+    const { surgeonprofile_id, job_id } = req.params
 
-    if (!healthcare_id) {
-      return res.status(400).json({ message: "healthcare_id is required" })
+    // ✅ Required params validation
+    if (!surgeonprofile_id || !job_id) {
+      return res.status(400).json({
+        message: "surgeonprofile_id and job_id are required"
+      })
     }
 
-    // 1. Fetch current application
-    const existingApplication = await JobApplication.findOne({ healthcare_id })
+    // 1. Fetch exact application
+    const existingApplication = await JobApplication.findOne({
+      surgeonprofile_id,
+      job_id
+    })
 
     if (!existingApplication) {
-      return res.status(404).json({ message: "Application not found" })
+      return res.status(404).json({
+        message: "Application not found for this surgeon and job"
+      })
     }
 
-    // 2. Block status downgrade
+    // 2. Block ONLY interview scheduled → rejected
     if (
       existingApplication.status === "interview scheduled" &&
       req.body.status === "rejected"
@@ -191,9 +199,11 @@ const editAppliedJobsByJobId = async (req, res) => {
       })
     }
 
-    // 3. Update safely
+    // ✅ Applied → Rejected is allowed
+
+    // 3. Update safely using BOTH filters
     const updatedApplication = await JobApplication.findOneAndUpdate(
-      { healthcare_id },
+      { surgeonprofile_id, job_id },
       { $set: req.body },
       { new: true, runValidators: true }
     ).lean()
@@ -276,4 +286,4 @@ const getAppliedJobsByHealthcare = async (req, res) => {
 
 
 
-module.exports = { applyForJob,getAppliedJobsBySurgeon,getAppliedJobsByJobId,getAppliedJobsByHealthcare,editAppliedJobsByJobId };
+module.exports = { applyForJob,getAppliedJobsBySurgeon,getAppliedJobsByJobId,getAppliedJobsByHealthcare,editAppliedJobsBySurgeonAndJobId  };
