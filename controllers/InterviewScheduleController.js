@@ -14,6 +14,26 @@ const addInterviewSchedule = async (req, res) => {
       });
     }
 
+    // ✅ CHECK IF A JOB APPLICATION EXISTS FOR THIS SURGEON & JOB
+    const jobApp = await JobApplication.findOne({
+      surgeonprofile_id,
+      job_id,
+      healthcare_id
+    });
+
+    if (!jobApp) {
+      return res.status(404).json({
+        message: "No job application found for this surgeon and job"
+      });
+    }
+
+    // ❌ OPTIONAL EXTRA SAFETY
+    // if (jobApp.isinterviewscheduled === true) {
+    //   return res.status(400).json({
+    //     message: "Interview already marked as scheduled for this job application"
+    //   });
+    // }
+
     // ✅ CORRECT DUPLICATE CHECK (INTERVIEW SCHEDULE COLLECTION)
     const alreadyScheduled = await InterviewSchedule.findOne({
       surgeonprofile_id,
@@ -33,18 +53,32 @@ const addInterviewSchedule = async (req, res) => {
       isinterviewclosed: false
     });
 
+    // ✅ UPDATE JOB APPLICATION STATUS → INTERVIEW SCHEDULED
+    await JobApplication.updateOne(
+      { _id: jobApp._id },
+      {
+        $set: {
+          isinterviewscheduled: true,           // boolean flag
+          status: "interview_scheduled"        // or whatever field name you use
+        }
+      }
+    );
+
     return res.status(201).json({
       message: "Interview scheduled successfully",
       data: interview
     });
 
   } catch (error) {
+    console.error("Error in addInterviewSchedule:", error);
+
     return res.status(500).json({
       message: "Server error",
       error: error.message
     });
   }
 };
+
 
 
 const BASE_URL = "http://13.203.67.154:3000/";
