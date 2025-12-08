@@ -2,6 +2,7 @@ const HospitalProfile = require("../models/hospitalProfileModel");
 const sign_up = require("../models/signup");
 const JobPost = require("../models/hospitalJobPostModel");
 const InterviewSchedule = require("../models/InterviewScheduleModel")
+const JobApplication = require("../models/JobApplicationmodel")
 const mongoose = require("mongoose");
 const path = require("path"); 
 const createHospitalProfile = async (req, res) => {
@@ -439,7 +440,7 @@ const JobPostForHospitalEdit = async (req, res) => {
       return res.status(400).json({ message: "No data provided to update." })
     }
 
-    // ✅ Update Job Post
+    // ✅ UPDATE JOB POST
     const updatedJob = await JobPost.findByIdAndUpdate(
       id,
       updateData,
@@ -450,13 +451,27 @@ const JobPostForHospitalEdit = async (req, res) => {
       return res.status(404).json({ message: "Job post not found." })
     }
 
-    // ✅ IF STATUS IS CLOSED → CLOSE ALL INTERVIEWS
-    if (req.body.status === "closed" && updatedJob.healthcare_id) {
-      console.log("Closing interviews for healthcare_id:", updatedJob.healthcare_id)
+    // ✅ IF JOB IS CLOSED
+    if (req.body.status === "closed") {
 
+      // ✅ CLOSE ALL INTERVIEWS FOR THIS JOB
       await InterviewSchedule.updateMany(
-        { healthcare_id: updatedJob.healthcare_id },
+        { job_id: updatedJob._id },
         { $set: { isinterviewclosed: true } }
+      )
+
+      // ✅ UPDATE ONLY NON-SELECTED APPLICANTS
+      await JobApplication.updateMany(
+        { 
+          job_id: updatedJob._id,
+          status: { $ne: "selected" }   // ✅ EXCLUDE SELECTED
+        },
+        {
+          $set: {
+            status: "job closed",
+            isjobclosed: true
+          }
+        }
       )
     }
 
@@ -474,6 +489,7 @@ const JobPostForHospitalEdit = async (req, res) => {
     })
   }
 }
+
 
 
 

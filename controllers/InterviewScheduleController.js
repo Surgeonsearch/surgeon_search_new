@@ -7,14 +7,14 @@ const addInterviewSchedule = async (req, res) => {
   try {
     const { surgeonprofile_id, job_id, healthcare_id } = req.body;
 
-    // ✅ REQUIRED ID VALIDATION
+    // ✅ REQUIRED VALIDATION
     if (!surgeonprofile_id || !job_id || !healthcare_id) {
       return res.status(400).json({
         message: "job_id healthcare_id and surgeonprofile_id are required"
       });
     }
 
-    // ✅ CHECK IF A JOB APPLICATION EXISTS FOR THIS SURGEON & JOB
+    // ✅ CHECK IF JOB APPLICATION EXISTS
     const jobApp = await JobApplication.findOne({
       surgeonprofile_id,
       job_id,
@@ -27,39 +27,34 @@ const addInterviewSchedule = async (req, res) => {
       });
     }
 
-    // ❌ OPTIONAL EXTRA SAFETY
-    // if (jobApp.isinterviewscheduled === true) {
-    //   return res.status(400).json({
-    //     message: "Interview already marked as scheduled for this job application"
-    //   });
-    // }
-
-    // ✅ CORRECT DUPLICATE CHECK (INTERVIEW SCHEDULE COLLECTION)
+    // ✅ DUPLICATE INTERVIEW CHECK
     const alreadyScheduled = await InterviewSchedule.findOne({
       surgeonprofile_id,
       job_id
     });
 
-    // ✅ BLOCK DUPLICATE EXECUTION
     if (alreadyScheduled) {
       return res.status(400).json({
         message: "Interview already scheduled for this surgeon"
       });
     }
 
-    // ✅ CREATE INTERVIEW
+    // ✅ CREATE INTERVIEW (TAKES ALL FROM req.body)
     const interview = await InterviewSchedule.create({
       ...req.body,
       isinterviewclosed: false
     });
 
-    // ✅ UPDATE JOB APPLICATION STATUS → INTERVIEW SCHEDULED
+    // ✅ UPDATE JOB APPLICATION STATUS + SAVE TIMING
     await JobApplication.updateOne(
       { _id: jobApp._id },
       {
         $set: {
-          isinterviewscheduled: true,           // boolean flag
-          status: "interview scheduled"        // or whatever field name you use
+          isinterviewscheduled: true,
+          status: "interview scheduled",
+          interviewDate: req.body.interviewDate,
+          startTime: req.body.startTime,
+          endTime: req.body.endTime
         }
       }
     );
@@ -78,6 +73,7 @@ const addInterviewSchedule = async (req, res) => {
     });
   }
 };
+
 
 
 
@@ -129,4 +125,42 @@ const getAllInterviewScheduled = async (req, res) => {
   }
 };
 
-module.exports = { addInterviewSchedule, getAllInterviewScheduled };
+const editInterviewScheduleByParams = async (req, res) => {
+  try {
+    const { surgeonprofile_id, job_id } = req.params;
+
+    // ✅ PARAMS VALIDATION
+    if (!surgeonprofile_id || !job_id) {
+      return res.status(400).json({
+        message: "surgeonprofile_id and job_id are required"
+      });
+    }
+
+    // ✅ FIND & UPDATE INTERVIEW USING PARAMS
+    const updatedInterview = await InterviewSchedule.findOneAndUpdate(
+      { surgeonprofile_id, job_id },   // find condition
+      { $set: req.body },              // update data
+      { new: true }                    // return updated doc
+    );
+
+    if (!updatedInterview) {
+      return res.status(404).json({
+        message: "No interview found for this surgeon and job"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Interview updated successfully",
+      data: updatedInterview
+    });
+
+  } catch (error) {
+    console.error("Error in editInterviewScheduleByParams:", error);
+    return res.status(500).json({
+      message: "Server error",
+      error: error.message
+    });
+  }
+};
+
+module.exports = { addInterviewSchedule, getAllInterviewScheduled,editInterviewScheduleByParams };

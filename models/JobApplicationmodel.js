@@ -21,7 +21,7 @@ const JobApplicationSchema = new mongoose.Schema(
     notes: { type: String },
     status: {
       type: String,
-      enum: ["Applied", "rejected", "interview scheduled"],
+      enum: ["Applied", "rejected", "interview scheduled","selected","job closed"],
       default:"Applied",
     },
     isinterviewscheduled: {
