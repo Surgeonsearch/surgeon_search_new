@@ -190,14 +190,14 @@ const editAppliedJobsBySurgeonAndJobId = async (req, res) => {
     }
 
     // 2. Block ONLY interview scheduled → rejected
-    if (
+/*     if (
       existingApplication.status === "interview scheduled" &&
       req.body.status === "rejected"
     ) {
       return res.status(403).json({
         message: "You cannot change the status from interview scheduled to rejected"
       })
-    }
+    } */
 
     // ✅ Applied → Rejected is allowed
 
