@@ -14,6 +14,6 @@ router.post(
 
 router.get("/applied-jobs/:surgeonprofile_id", getAppliedJobsBySurgeon);
 router.get("/applied-jobs/specific-jobs/:job_id", getAppliedJobsByJobId);
-router.post("/applied-jobs/jobs-edit/:surgeonprofile_id/:job_id", editAppliedJobsBySurgeonAndJobId );
+router.put("/applied-jobs/jobs-edit/:surgeonprofile_id/:job_id", editAppliedJobsBySurgeonAndJobId );
 router.get("/applied-jobs/overall-jobs-healthcare/:healthcare_id", getAppliedJobsByHealthcare);
 module.exports = router;
