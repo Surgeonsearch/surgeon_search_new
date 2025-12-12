@@ -66,6 +66,7 @@ const surgeonProfileSchema = new mongoose.Schema({
       from: Date,
       to: Date,
       location: String,
+      tillDate: Boolean,
     },
   ],
   cv: {

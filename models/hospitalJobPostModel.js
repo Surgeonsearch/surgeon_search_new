@@ -16,7 +16,7 @@ const jobPostSchema = new mongoose.Schema(
   },
     jobType: {
       type: String,
-      enum: ["Full Time", "Part Time", "Contract"],
+      enum: ["Full Time", "Part Time/Locum", "Fee for service"],
     },
     location: {
       type: String,
@@ -49,7 +49,10 @@ salaryRange: {
     "60 - 70 LPA",
     "70 - 80 LPA",
     "80 - 90 LPA",
-    "90+ LPA"
+    "90+ LPA",
+    "Negotiable",
+    "Not Disclosed"
+
   ]
 },
     interviewMode: {
