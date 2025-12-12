@@ -16,13 +16,25 @@ const JobApplicationSchema = new mongoose.Schema(
     phone: { type: String, required: true },
     email: { type: String, required: true },
     location: { type: String, required: true },
+    state: {
+      type: String,
+    },
+    district: {
+      type: String,
+    },
     cvResume: { type: String },
     linkedIn: { type: String },
     notes: { type: String },
     status: {
       type: String,
-      enum: ["Applied", "rejected", "interview scheduled","selected","job closed"],
-      default:"Applied",
+      enum: [
+        "Applied",
+        "rejected",
+        "interview scheduled",
+        "selected",
+        "job closed",
+      ],
+      default: "Applied",
     },
     isinterviewscheduled: {
       type: Boolean,
@@ -41,9 +53,9 @@ const JobApplicationSchema = new mongoose.Schema(
       type: String,
       enum: ["In-person", "Online"],
     },
-      isCvFromProfile: {
+    isCvFromProfile: {
       type: Boolean,
-       default: false,
+      default: false,
     },
   },
   { timestamps: true }

@@ -21,6 +21,12 @@ const hospitalProfileSchema = new mongoose.Schema(
     location: {
       type: String,
     },
+    state: {
+      type: String,
+    },
+    district: {
+      type: String,
+    },
     hospitalLogo: {
       type: String, // store file URL or path
     },

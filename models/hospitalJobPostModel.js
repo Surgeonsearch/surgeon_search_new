@@ -9,11 +9,11 @@ const jobPostSchema = new mongoose.Schema(
       type: String,
     },
     speciality: {
-    type: String,
-  },
-  subSpeciality: {
-    type: String,
-  },
+      type: String,
+    },
+    subSpeciality: {
+      type: String,
+    },
     jobType: {
       type: String,
       enum: ["Full Time", "Part Time/Locum", "Fee for service"],
@@ -33,28 +33,27 @@ const jobPostSchema = new mongoose.Schema(
     minYearsOfExperience: {
       type: Number,
     },
-salaryRange: {
-  type: String,
-  enum: [
-    "5 - 10 LPA",
-    "10 - 15 LPA",
-    "15 - 20 LPA",
-    "20 - 25 LPA",
-    "25 - 30 LPA",
-    "30 - 35 LPA",
-    "35 - 40 LPA",
-    "40 - 45 LPA",
-    "45 - 50 LPA",
-    "50 - 60 LPA",
-    "60 - 70 LPA",
-    "70 - 80 LPA",
-    "80 - 90 LPA",
-    "90+ LPA",
-    "Negotiable",
-    "Not Disclosed"
-
-  ]
-},
+    salaryRange: {
+      type: String,
+      enum: [
+        "5 - 10 LPA",
+        "10 - 15 LPA",
+        "15 - 20 LPA",
+        "20 - 25 LPA",
+        "25 - 30 LPA",
+        "30 - 35 LPA",
+        "35 - 40 LPA",
+        "40 - 45 LPA",
+        "45 - 50 LPA",
+        "50 - 60 LPA",
+        "60 - 70 LPA",
+        "70 - 80 LPA",
+        "80 - 90 LPA",
+        "90+ LPA",
+        "Negotiable",
+        "Not Disclosed",
+      ],
+    },
     interviewMode: {
       type: String,
       enum: ["In-person", "Online"],
@@ -63,7 +62,7 @@ salaryRange: {
       type: Date,
     },
     healthcare_id: {
-    type: mongoose.Schema.Types.ObjectId,
+      type: mongoose.Schema.Types.ObjectId,
     },
     hospitalName: {
       type: String,
@@ -71,11 +70,17 @@ salaryRange: {
     location: {
       type: String,
     },
-  status: {
+    state: {
       type: String,
-      enum: ["job filled", "extended", "closed","Active"],
     },
-        hospitalLogo: {
+    district: {
+      type: String,
+    },
+    status: {
+      type: String,
+      enum: ["job filled", "extended", "closed", "Active"],
+    },
+    hospitalLogo: {
       type: String, // store file URL or path
     },
     isKYCVerified: {
