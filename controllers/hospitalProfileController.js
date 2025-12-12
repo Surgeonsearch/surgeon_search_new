@@ -246,7 +246,7 @@ const createHospitalJobPost = async (req, res) => {
     // auto fetch hospital name, location, logo
     const hospital = await HospitalProfile.findOne({
       healthcare_id: jobData.healthcare_id
-    }).select("hospitalName state district hospitalLogo isKYCVerified");
+    }).select("hospitalName hospitalLogo isKYCVerified");
 
     if (!hospital) {
       return res.status(404).json({
@@ -255,8 +255,6 @@ const createHospitalJobPost = async (req, res) => {
     }
 
     jobData.hospitalName = hospital.hospitalName;
-        jobData.state = hospital.state;
-    jobData.district = hospital.district;
     jobData.hospitalLogo = hospital.hospitalLogo;
     jobData.isKYCVerified = hospital.isKYCVerified;
 
