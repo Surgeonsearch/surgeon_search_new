@@ -119,7 +119,31 @@ const resetPasswordController = async (req, res) => {
   }
 };
 
+const deleteAccountController = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({ error: "User id is required" });
+    }
+
+    const user = await sign_up.findById(id);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    await sign_up.findByIdAndDelete(id);
+
+    return res.status(200).json({
+      message: "Account deleted successfully",
+    });
+  } catch (err) {
+    console.error("Delete Account Error:", err);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
 
 module.exports = { signupController, signinController,verify,forgotPasswordController,
   verifyResetOTPController,
-  resetPasswordController, };
+  resetPasswordController,deleteAccountController, };
