@@ -1,4 +1,4 @@
-const { signup, signin,verifyOTP } = require("../handler/signuphandler");
+const { signup, signin,verifyOTP, googleSignin } = require("../handler/signuphandler");
 const sign_up = require("../models/signup");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
@@ -21,6 +21,16 @@ const signinController = async (req, res) => {
     return res.status(code).json({ data, error });
   } catch (err) {
     console.error("Signin error:", err);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+const googleSigninController = async (req, res) => {
+  try {
+    const { code, data, error } = await googleSignin(req.body);
+    return res.status(code).json({ data, error });
+  } catch (err) {
+    console.error("Google Signin error:", err);
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };
@@ -146,4 +156,4 @@ const deleteAccountController = async (req, res) => {
 
 module.exports = { signupController, signinController,verify,forgotPasswordController,
   verifyResetOTPController,
-  resetPasswordController,deleteAccountController, };
+  resetPasswordController,deleteAccountController, googleSigninController, };

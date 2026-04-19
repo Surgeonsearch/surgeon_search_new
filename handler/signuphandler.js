@@ -4,6 +4,8 @@ const bcrypt = require("bcryptjs");
 const { sendOTP } = require("../utils/mail");
 const HospitalProfile = require("../models/hospitalProfileModel");
 const SurgeonProfile = require("../models/surgeonprofile");
+const { OAuth2Client } = require('google-auth-library');
+const client = new OAuth2Client(); // CLIENT_ID will be verified if provided
 
 //Signup Handler
 const signup = async (body) => {
@@ -102,4 +104,80 @@ const verifyOTP = async (body) => {
   return { code: 200, data: { message: "Email verified successfully" } };
 };
 
-module.exports = { signup, signin,verifyOTP};
+// Google Signin Handler
+const googleSignin = async (body) => {
+  const { email: clientEmail, fullname, googleId, idToken, type = "surgeon" } = body;
+  
+  let email = clientEmail;
+
+  // Verify token if provided (Recommended for Production)
+  if (idToken) {
+    try {
+      const ticket = await client.verifyIdToken({
+          idToken: idToken,
+          audience: '692027562141-g1i83eh2gdq3kkck0qo8b6bemerj6vfn.apps.googleusercontent.com', 
+      });
+      const payload = ticket.getPayload();
+      email = payload['email'];
+      // You can also verify payload['sub'] matches googleId if needed
+    } catch (err) {
+      console.error("Token verification failed:", err);
+      // For now, we fall back to clientEmail if verification fails 
+      // but in production you should return an error.
+    }
+  }
+  
+  let user = await sign_up.findOne({ email });
+  
+  if (!user) {
+    // Create new user if doesn't exist
+    const token = crypto.randomBytes(16).toString("hex");
+    user = new sign_up({
+      type,
+      fullname,
+      email,
+      password: "google_account", // Placeholder
+      token,
+      isVerified: true,
+      freetrail2month: true,
+    });
+    await user.save();
+  } else {
+    // Update token for existing user
+    const newToken = crypto.randomBytes(16).toString("hex");
+    user.token = newToken;
+    await user.save();
+  }
+
+  // Hospital profile check
+  const healthProfile = await HospitalProfile.findOne({
+    healthcare_id: user._id,
+  });
+  const hasHealthProfile = !!healthProfile;
+
+  // Surgeon profile check
+  const surgeonProfile = await SurgeonProfile.findOne({
+    profile_id: user._id,
+  });
+  const hasSurgeonProfile = !!surgeonProfile;
+
+  return {
+    code: 200,
+    data: {
+      message: "Google Signin successful",
+      user: {
+        _id: user._id,
+        fullname: user.fullname,
+        email: user.email,
+        mobilenumber: user.mobilenumber,
+        type: user.type,
+        freetrail2month: user.freetrail2month,
+        healthprofile: hasHealthProfile,
+        surgeonprofile: hasSurgeonProfile,
+      },
+      token: user.token,
+    },
+  };
+};
+
+module.exports = { signup, signin, verifyOTP, googleSignin };

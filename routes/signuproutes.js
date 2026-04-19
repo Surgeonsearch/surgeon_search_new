@@ -2,9 +2,10 @@ const express = require('express');
 const routes = express.Router();
 const { signupController, signinController,verify,forgotPasswordController,
   verifyResetOTPController,deleteAccountController,
-  resetPasswordController, } = require('../controllers/signupcontroller');
+  resetPasswordController, googleSigninController } = require('../controllers/signupcontroller');
 routes.post('/signup', signupController);
 routes.post('/signin', signinController);
+routes.post('/google-signin', googleSigninController);
 routes.post('/otp/verify', verify);
 routes.post("/password/forgot", forgotPasswordController);
 routes.post("/password/otp-verify", verifyResetOTPController);
