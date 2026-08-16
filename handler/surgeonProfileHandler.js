@@ -16,7 +16,7 @@ const getProfileInfoHandler = async (profile_id) => {
 
   // Convert profile picture URL
   const profilePicUrl = profile.profilePicture
-    ? `http://13.203.67.154:3000/${profile.profilePicture}`
+    ? `http://13.203.194.88:3000/${profile.profilePicture}`
     : null;
 
   // Return EVERYTHING from profile + formatted fields

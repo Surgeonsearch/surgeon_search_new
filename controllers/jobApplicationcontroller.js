@@ -64,7 +64,7 @@ const getAppliedJobsBySurgeon = async (req, res) => {
       return res.status(404).json({ message: "No applications found." });
     }
 
-    const FILE_BASE_URL = "http://13.203.67.154:3000/";
+    const FILE_BASE_URL = "http://13.203.194.88:3000/";
 
     // 👉 Add hospital logo prefix for each job
     const finalData = await Promise.all(
@@ -101,7 +101,7 @@ const getAppliedJobsBySurgeon = async (req, res) => {
   }
 };
 
-const FILE_BASE_URL = "http://13.203.67.154:3000/";
+const FILE_BASE_URL = "http://13.203.194.88:3000/";
 
 const getAppliedJobsByJobId = async (req, res) => {
   try {

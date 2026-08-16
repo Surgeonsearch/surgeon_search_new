@@ -10,7 +10,7 @@ const getAllSurgeons = async (req, res) => {
       const surgeonObj = item.toObject();
 
       if (surgeonObj.profilePicture) {
-        surgeonObj.profilePicture = `http://13.203.67.154:3000/${surgeonObj.profilePicture}`;
+        surgeonObj.profilePicture = `http://13.203.194.88:3000/${surgeonObj.profilePicture}`;
       }
 
       return surgeonObj;
@@ -37,7 +37,7 @@ const getAllHealthCareProfiles = async (req, res) => {
       const profileObj = item.toObject();
 
       if (profileObj.hospitalLogo) {
-        profileObj.hospitalLogo = `http://13.203.67.154:3000/${profileObj.hospitalLogo}`;
+        profileObj.hospitalLogo = `http://13.203.194.88:3000/${profileObj.hospitalLogo}`;
       }
 
       return profileObj;
@@ -71,7 +71,7 @@ const getAllHospitalJobPosts = async (req, res) => {
     const jobPosts = await JobPost.find(filters).sort({ createdAt: -1 }).lean();
 
     // Add prefix to hospitalLogo
-    const prefix = "http://13.203.67.154:3000/";
+    const prefix = "http://13.203.194.88:3000/";
 
     const updatedPosts = jobPosts.map(post => {
       return {

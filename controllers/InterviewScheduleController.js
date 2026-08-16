@@ -77,7 +77,7 @@ const addInterviewSchedule = async (req, res) => {
 
 
 
-const BASE_URL = "http://13.203.67.154:3000/";
+const BASE_URL = "http://13.203.194.88:3000/";
 
 const getAllInterviewScheduled = async (req, res) => {
   try {

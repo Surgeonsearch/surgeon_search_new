@@ -33,6 +33,26 @@ const jobPostSchema = new mongoose.Schema(
     minYearsOfExperience: {
       type: Number,
     },
+    designation: {
+  type: String,
+  enum: [
+    "Fellowship",
+    "Senior Resident / Registrar",
+    "Assistant / Associate Professor",
+    "Associate Consultant",
+    "Consultant / Professor",
+    "Senior Consultant / Professor / Lead",
+    "HOD / Chairman",
+  ],
+},
+recruiter: {
+  type: String,
+  enum: [
+    "HR / Management",
+    "HOD / Senior Consultant / Hospital Owner",
+    "Co-surgeon / Doctor",
+  ],
+},
     salaryRange: {
       type: String,
       enum: [
@@ -86,6 +106,26 @@ const jobPostSchema = new mongoose.Schema(
     isKYCVerified: {
       type: Boolean,
     },
+    designation: {
+  type: String,
+  enum: [
+    "Fellowship",
+    "Senior Resident / Registrar",
+    "Assistant / Associate Professor",
+    "Associate Consultant",
+    "Consultant / Professor",
+    "Senior Consultant / Professor / Lead",
+    "HOD / Chairman",
+  ],
+},
+recruiter: {
+  type: String,
+  enum: [
+    "HR / Management",
+    "HOD / Senior Consultant / Hospital Owner",
+    "Co-surgeon / Doctor",
+  ],
+},
   },
   { timestamps: true }
 );

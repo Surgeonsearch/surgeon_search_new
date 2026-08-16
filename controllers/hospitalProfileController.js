@@ -175,7 +175,7 @@ const getHospitalProfileById = async (req, res) => {
 
     // Convert logo URL only if exists
     const hospitalLogo = profile.hospitalLogo
-      ? `http://13.203.67.154:3000/${profile.hospitalLogo}`
+      ? `http://13.203.194.88:3000/${profile.hospitalLogo}`
       : null;
 
     // Return everything + updated logo URL
@@ -312,7 +312,7 @@ const getAllHospitalJobPosts = async (req, res) => {
       .lean();
 
     // ✅ Add prefix to hospitalLogo
-    const prefix = "http://13.203.67.154:3000/";
+    const prefix = "http://13.203.194.88:3000/";
 
     const updatedPosts = jobPosts.map(post => {
       return {
@@ -400,7 +400,7 @@ const getHospitalJobPostforsurgeon = async (req, res) => {
     }
 
     // ----- ADD PREFIX HERE ONLY -----
-    const prefix = "http://13.203.67.154:3000/";
+    const prefix = "http://13.203.194.88:3000/";
 
     // Convert mongoose document → plain object
     const jobObj = job.toObject();
