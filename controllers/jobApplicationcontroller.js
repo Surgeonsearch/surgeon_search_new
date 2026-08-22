@@ -1,6 +1,7 @@
 const JobApplication = require("../models/JobApplicationmodel");
 const SurgeonProfile =require("../models/surgeonprofile")
 const HospitalProfile = require("../models/hospitalProfileModel");
+const { sendToUser } = require("../utils/sendNotification");
 
 const applyForJob = async (req, res) => {
   try {
@@ -26,7 +27,7 @@ const applyForJob = async (req, res) => {
 
     // ✅ convert absolute path → relative path
     const filePath = req.file
-      ? req.file.path.replace(/.*uploads[\\/]/, "uploads/")
+      ? req.file.path.replace(/.*uploads[\\\/]/, "uploads/")
       : null;
 
     const applicationData = {
@@ -35,6 +36,37 @@ const applyForJob = async (req, res) => {
     };
 
     const application = await JobApplication.create(applicationData);
+
+    // 🔔 PUSH NOTIFICATION: Notify healthcare that someone applied
+    try {
+      const healthcare_id = req.body.healthcare_id;
+      if (healthcare_id) {
+        const applicantName = req.body.firstName
+          ? `${req.body.firstName} ${req.body.lastName || ''}`.trim()
+          : 'A surgeon';
+
+        await sendToUser(
+          healthcare_id,
+          'New Job Application! 📋',
+          `${applicantName} has applied for your job posting. Review their application now.`,
+          { type: 'new_application', job_id: String(job_id) }
+        );
+      }
+    } catch (notifErr) {
+      console.error("Notification error (non-blocking):", notifErr.message);
+    }
+
+    // 🔔 PUSH NOTIFICATION: Confirm to surgeon that application is submitted
+    try {
+      await sendToUser(
+        surgeonprofile_id,
+        'Application Submitted ✅',
+        'You have successfully applied for the job. Explore other available opportunities too!',
+        { type: 'application_submitted', job_id: String(job_id) }
+      );
+    } catch (notifErr) {
+      console.error("Notification error (non-blocking):", notifErr.message);
+    }
 
     res.status(201).json({
       message: "Application submitted.",
@@ -189,17 +221,8 @@ const editAppliedJobsBySurgeonAndJobId = async (req, res) => {
       })
     }
 
-    // 2. Block ONLY interview scheduled → rejected
-/*     if (
-      existingApplication.status === "interview scheduled" &&
-      req.body.status === "rejected"
-    ) {
-      return res.status(403).json({
-        message: "You cannot change the status from interview scheduled to rejected"
-      })
-    } */
-
-    // ✅ Applied → Rejected is allowed
+    // Save previous status for comparison
+    const previousStatus = existingApplication.status;
 
     // 3. Update safely using BOTH filters
     const updatedApplication = await JobApplication.findOneAndUpdate(
@@ -207,6 +230,50 @@ const editAppliedJobsBySurgeonAndJobId = async (req, res) => {
       { $set: req.body },
       { new: true, runValidators: true }
     ).lean()
+
+    // 🔔 PUSH NOTIFICATIONS: Based on status change
+    const newStatus = req.body.status;
+    if (newStatus && newStatus !== previousStatus) {
+      try {
+        if (newStatus === 'selected') {
+          // Notify surgeon: Congratulations!
+          await sendToUser(
+            surgeonprofile_id,
+            'Congratulations! 🎉',
+            'You have been selected for the position! Check your application for details.',
+            { type: 'job_selected', job_id: String(job_id) }
+          );
+
+          // Notify healthcare: Successfully selected a candidate
+          if (existingApplication.healthcare_id) {
+            await sendToUser(
+              existingApplication.healthcare_id.toString(),
+              'Candidate Selected ✅',
+              'You have successfully selected a candidate for your job posting.',
+              { type: 'candidate_selected', job_id: String(job_id) }
+            );
+          }
+        } else if (newStatus === 'rejected') {
+          // Notify surgeon: Not selected
+          await sendToUser(
+            surgeonprofile_id,
+            'Application Update',
+            'Unfortunately, you were not selected for this position. Explore other available job opportunities.',
+            { type: 'job_rejected', job_id: String(job_id) }
+          );
+        } else if (newStatus === 'interview scheduled') {
+          // Notify surgeon: Interview scheduled (via status change)
+          await sendToUser(
+            surgeonprofile_id,
+            'Interview Scheduled! 📅',
+            'Your interview has been scheduled. Please check the details.',
+            { type: 'interview_scheduled', job_id: String(job_id) }
+          );
+        }
+      } catch (notifErr) {
+        console.error("Notification error (non-blocking):", notifErr.message);
+      }
+    }
 
     return res.status(200).json({
       message: "Application updated successfully",

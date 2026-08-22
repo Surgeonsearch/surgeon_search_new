@@ -2,6 +2,7 @@ const InterviewSchedule = require("../models/InterviewScheduleModel");
 const JobApplication = require("../models/JobApplicationmodel");
 const surgeonprofile = require("../models/surgeonprofile");
 const mongoose = require("mongoose");
+const { sendToUser } = require("../utils/sendNotification");
 
 const addInterviewSchedule = async (req, res) => {
   try {
@@ -59,6 +60,25 @@ const addInterviewSchedule = async (req, res) => {
       }
     );
 
+    // 🔔 PUSH NOTIFICATION: Notify surgeon that interview is scheduled
+    try {
+      const interviewDate = req.body.interviewDate
+        ? new Date(req.body.interviewDate).toLocaleDateString('en-IN', {
+            day: 'numeric', month: 'short', year: 'numeric'
+          })
+        : '';
+      const timeStr = req.body.startTime ? ` at ${req.body.startTime}` : '';
+
+      await sendToUser(
+        surgeonprofile_id,
+        'Interview Scheduled! 📅',
+        `Your interview has been scheduled${interviewDate ? ' on ' + interviewDate : ''}${timeStr}. Please check the details.`,
+        { type: 'interview_scheduled', job_id: String(job_id) }
+      );
+    } catch (notifErr) {
+      console.error("Notification error (non-blocking):", notifErr.message);
+    }
+
     return res.status(201).json({
       message: "Interview scheduled successfully",
       data: interview
@@ -73,7 +93,6 @@ const addInterviewSchedule = async (req, res) => {
     });
   }
 };
-
 
 
 
@@ -147,6 +166,25 @@ const editInterviewScheduleByParams = async (req, res) => {
       return res.status(404).json({
         message: "No interview found for this surgeon and job"
       });
+    }
+
+    // 🔔 PUSH NOTIFICATION: Notify surgeon that interview is rescheduled
+    try {
+      const interviewDate = req.body.interviewDate
+        ? new Date(req.body.interviewDate).toLocaleDateString('en-IN', {
+            day: 'numeric', month: 'short', year: 'numeric'
+          })
+        : '';
+      const timeStr = req.body.startTime ? ` at ${req.body.startTime}` : '';
+
+      await sendToUser(
+        surgeonprofile_id,
+        'Interview Rescheduled 🔄',
+        `Your interview has been rescheduled${interviewDate ? ' to ' + interviewDate : ''}${timeStr}. Please check the updated details.`,
+        { type: 'interview_rescheduled', job_id: String(job_id) }
+      );
+    } catch (notifErr) {
+      console.error("Notification error (non-blocking):", notifErr.message);
     }
 
     return res.status(200).json({

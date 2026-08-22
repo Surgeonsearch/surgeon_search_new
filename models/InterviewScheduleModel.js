@@ -6,10 +6,10 @@ const interviewSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
     },
     healthcare_id: {
-      type: mongoose.Schema.Types.ObjectId
+      type: mongoose.Schema.Types.ObjectId,
     },
     surgeonprofile_id: {
-    type: mongoose.Schema.Types.ObjectId
+      type: mongoose.Schema.Types.ObjectId,
     },
     interviewDate: {
       type: Date,
@@ -21,26 +21,31 @@ const interviewSchema = new mongoose.Schema(
       type: String,
     },
     additionalInstructions: {
-      type: String
+      type: String,
     },
     coordinatorName: {
-      type: String
+      type: String,
     },
     coordinatorPhone: {
-      type: String
+      type: String,
     },
     confirmAgreement: {
       type: Boolean,
     },
-    isinterviewclosed:{
+    isinterviewclosed: {
       type: Boolean,
       default: false,
     },
-        interviewMode: {
+    interviewMode: {
       type: String,
       enum: ["In-person", "Online"],
     },
-    
+    // ✅ Tracks reminders sent to prevent duplicates ('3d', '1d', '2h', '30m', 'followup')
+    remindersSent: {
+      type: [String],
+      default: [],
+      index: true,
+    },
   },
   { timestamps: true }
 );
