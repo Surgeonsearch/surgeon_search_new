@@ -1,4 +1,11 @@
 {
+  "name": "surgeon-search-backend",
+  "version": "1.0.0",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "body-parser": "^1.20.2",
@@ -13,5 +20,8 @@
     "node-cron": "^4.2.1",
     "nodemailer": "^7.0.10",
     "razorpay": "^2.9.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

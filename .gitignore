@@ -141,4 +141,3 @@ vite.config.ts.timestamp-*
 /Surgeon_Search
 
 # Firebase service account key
-config/firebase-service-account.json
