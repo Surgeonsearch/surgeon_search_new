@@ -1,21 +1,22 @@
+const crypto = require("crypto");
 const Payment = require("../models/paymentmodel");
-const razorpay = require("../config/razorpay");
-const TempPayment = require("../models/paymentmodel");              
+const TempPayment = require("../models/paymentmodel");
 const SuccessHealthcarePayment = require("../models/healthcarePaymentSuccess");
-const SuccessPayment = require("../models/surgeonpaymentsuccess");  
-
+const SuccessPayment = require("../models/surgeonpaymentsuccess");
+const sign_up = require("../models/signup");
+const razorpay = require("../config/razorpay");
 
 exports.createOrder = async (req, res) => {
   try {
     const options = {
-      amount: 600 * 100, // Razorpay accepts paise
+      amount: 600 * 100, // Razorpay accepts paise (₹600 = 60000 paise)
       currency: "INR",
-      receipt: "receipt_001",
+      receipt: "receipt_surgeon_" + Date.now(),
     };
 
     const order = await razorpay.orders.create(options);
 
-    const payment = await Payment.create({
+    await Payment.create({
       amount: 600,
       currency: "INR",
       orderId: order.id,
@@ -26,32 +27,31 @@ exports.createOrder = async (req, res) => {
       success: true,
       orderId: order.id,
       amount: 600,
-      key: process.env.RAZORPAY_KEY_ID,
+      currency: "INR",
+      key: process.env.RAZORPAY_KEY_ID || razorpay.key_id,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Surgeon Create Order Error:", error);
     res.status(500).json({ success: false, error: "Something went wrong" });
   }
 };
 
 exports.hospitalpayments = async (req, res) => {
   try {
-    // get price from FE 
-    const amount = req.body.amount; // Example: 600, 1200, 999 etc.
+    const amount = req.body.amount;
 
     if (!amount) {
       return res.status(400).json({ success: false, message: "Amount is required" });
     }
 
     const options = {
-      amount: amount * 100,  // convert rupees to paise
+      amount: amount * 100, // convert rupees to paise
       currency: "INR",
-      receipt: "receipt_" + Date.now(),
+      receipt: "receipt_hospital_" + Date.now(),
     };
 
     const order = await razorpay.orders.create(options);
 
-    // save in DB
     await Payment.create({
       amount,
       currency: "INR",
@@ -63,17 +63,14 @@ exports.hospitalpayments = async (req, res) => {
       success: true,
       orderId: order.id,
       amount: amount,
-      key: process.env.RAZORPAY_KEY_ID,
+      currency: "INR",
+      key: process.env.RAZORPAY_KEY_ID || razorpay.key_id,
     });
   } catch (error) {
-    console.log("Payment Create Error:", error);
+    console.error("Hospital Payment Create Error:", error);
     res.status(500).json({ success: false, error: "Something went wrong" });
   }
 };
-
-
-const crypto = require("crypto");  
-const { key_secret } = require("../config/razorpay");
 
 exports.surgeonverifyPayment = async (req, res) => {
   try {
@@ -91,11 +88,13 @@ exports.surgeonverifyPayment = async (req, res) => {
       });
     }
 
+    const secret = process.env.RAZORPAY_KEY_SECRET || razorpay.key_secret;
+
     // Razorpay signature check
     const sign = `${razorpay_order_id}|${razorpay_payment_id}`;
 
     const expectedSign = crypto
-      .createHmac("sha256", key_secret)       // <-- use secret from config
+      .createHmac("sha256", secret)
       .update(sign)
       .digest("hex");
 
@@ -130,11 +129,14 @@ exports.surgeonverifyPayment = async (req, res) => {
     // Create success record
     await SuccessPayment.create({
       profile_id,
-      amount: updatedTemp?.amount || 0,
+      amount: updatedTemp?.amount || 600,
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
       status: "paid",
     });
+
+    // Update user record to active status
+    await sign_up.findByIdAndUpdate(profile_id, { freetrail2month: true });
 
     return res.json({
       success: true,
@@ -142,14 +144,13 @@ exports.surgeonverifyPayment = async (req, res) => {
     });
 
   } catch (error) {
-    console.log("Verify Error:", error);
+    console.error("Verify Error:", error);
     return res.status(500).json({
       success: false,
       error: "Something went wrong"
     });
   }
 };
-
 
 exports.verifyPaymentHealthcare = async (req, res) => {
   try {
@@ -168,15 +169,15 @@ exports.verifyPaymentHealthcare = async (req, res) => {
       });
     }
 
+    const secret = process.env.RAZORPAY_KEY_SECRET || razorpay.key_secret;
     const sign = razorpay_order_id + "|" + razorpay_payment_id;
 
     const expectedSign = crypto
-      .createHmac("sha256", key_secret)
+      .createHmac("sha256", secret)
       .update(sign)
       .digest("hex");
 
     if (expectedSign !== razorpay_signature) {
-
       await TempPayment.findOneAndUpdate(
         { orderId: razorpay_order_id },
         {
@@ -221,13 +222,16 @@ exports.verifyPaymentHealthcare = async (req, res) => {
       status: "paid"
     });
 
+    // 4. Update healthcare user record to active status
+    await sign_up.findByIdAndUpdate(healthcare_id, { freetrail2month: true });
+
     return res.json({
       success: true,
       message: "Healthcare payment verified and saved successfully"
     });
 
   } catch (error) {
-    console.log("Healthcare Verify Error:", error);
+    console.error("Healthcare Verify Error:", error);
     return res.status(500).json({
       success: false,
       error: "Something went wrong"

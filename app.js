@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
@@ -9,7 +10,7 @@ const doctorprofile = require('./routes/hospitalProfileRoutes');
 const jobApplication = require('./routes/JobApplicationroutes');
 const interview = require('./routes/interviewRoutes');
 const paymentRoutes = require('./routes/paymentroute');
-const adminRoutes =require('./routes/AdminRoutes');
+const adminRoutes = require('./routes/AdminRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 
 class App {

@@ -6,6 +6,8 @@ const HospitalProfile = require("../models/hospitalProfileModel");
 const JobApplication = require("../models/JobApplicationmodel");
 const JobPost = require("../models/hospitalJobPostModel");
 const { sendToUser } = require("../utils/sendNotification");
+const SuccessHealthcarePayment = require("../models/healthcarePaymentSuccess");
+const SuccessPayment = require("../models/surgeonpaymentsuccess");
 
 const CRON_TZ = { timezone: "Asia/Kolkata" };
 
@@ -15,16 +17,26 @@ const CRON_TZ = { timezone: "Asia/Kolkata" };
 // ════════════════════════════════════════════════════════════════
 cron.schedule("5 0 * * *", async () => {
   try {
-    const twoMonthsAgo = new Date();
-    twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
+    // 1st month free trial: expires after 1 month
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    // Exempt users who have active paid subscriptions
+    const paidSurgeonProfiles = await SuccessPayment.distinct("profile_id");
+    const paidHealthcareOrgs = await SuccessHealthcarePayment.distinct("healthcare_id");
+    const exemptIds = [...paidSurgeonProfiles, ...paidHealthcareOrgs].filter(Boolean);
 
     const result = await sign_up.updateMany(
-      { freetrail2month: true, createdAt: { $lte: twoMonthsAgo } },
+      { 
+        _id: { $nin: exemptIds },
+        freetrail2month: true, 
+        createdAt: { $lte: oneMonthAgo } 
+      },
       { $set: { freetrail2month: false } }
     );
 
     if (result.modifiedCount > 0) {
-      console.log(`✅ Free trial expired for ${result.modifiedCount} users`);
+      console.log(`✅ 1-month free trial expired for ${result.modifiedCount} users`);
     }
   } catch (error) {
     console.error("❌ Free trial expiry cron error:", error.message);
