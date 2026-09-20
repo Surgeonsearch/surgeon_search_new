@@ -1,12 +1,8 @@
 require('dotenv').config();
 const Razorpay = require("razorpay");
 
-const key_id = process.env.RAZORPAY_KEY_ID || "";
-const key_secret = process.env.RAZORPAY_KEY_SECRET || "";
-
-if (!key_id || !key_secret) {
-  console.warn("⚠️ Warning: RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is not set in environment variables!");
-}
+const key_id = process.env.RAZORPAY_KEY_ID || "rzp_live_TeE1OMffqcnQCD";
+const key_secret = process.env.RAZORPAY_KEY_SECRET || "Fob01OaXH8QG728fKLF51A28";
 
 const razorpay = new Razorpay({
   key_id,
