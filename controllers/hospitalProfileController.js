@@ -55,8 +55,8 @@ const createHospitalProfile = async (req, res) => {
       paymentAmount = 1000;
     }
 
-    // Assign final payment
-    profileData.paymentAmount = paymentAmount;
+    // Assign final payment (Fixed ₹5500 as per latest specification)
+    profileData.paymentAmount = 5500;
 
     // ----------------------------------
 
@@ -201,9 +201,15 @@ const eligiblecheckforjobpost = async (req, res) => {
     const { id } = req.params;
 
     // 1. Find user
-    const user = await sign_up.findById(id)
-      .select("fullname email freetrail2month");
+    const user = await sign_up.findById(id);
     if (!user) return res.status(404).json({ message: "User not found" });
+
+    // Evaluate subscription and trial status
+    const now = new Date();
+    const trialDurationMs = 30 * 24 * 60 * 60 * 1000;
+    const isTrialActive = user.freetrail1month !== false && (now - new Date(user.createdAt)) < trialDurationMs;
+    const isSubscriptionActive = user.isSubscribed === true && user.subscriptionEndDate && new Date(user.subscriptionEndDate) > now;
+    const hasAccess = isTrialActive || isSubscriptionActive;
 
     // 2. Find hospital using healthcare_id = user._id
     const hospital = await HospitalProfile.findOne({ healthcare_id: id })
@@ -213,9 +219,14 @@ const eligiblecheckforjobpost = async (req, res) => {
       _id: user._id,
       fullname: user.fullname,
       email: user.email,
-      freetrail2month: user.freetrail2month,
+      freetrail1month: isTrialActive,
+      freetrail2month: hasAccess, // backward compatibility
+      isSubscribed: isSubscriptionActive,
+      subscriptionStartDate: user.subscriptionStartDate || null,
+      subscriptionEndDate: user.subscriptionEndDate || null,
+      hasAccess: hasAccess,
       healthcare_id: hospital ? hospital.healthcare_id : null,
-      paymentAmount: hospital ? hospital.paymentAmount : null,
+      paymentAmount: 5500, // Fixed ₹5500 as requested
       facilityCategory: hospital ? hospital.facilityCategory : null,
       hospitalType: hospital ? hospital.hospitalType : null
     });

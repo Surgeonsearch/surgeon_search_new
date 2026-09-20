@@ -17,29 +17,49 @@ const CRON_TZ = { timezone: "Asia/Kolkata" };
 // ════════════════════════════════════════════════════════════════
 cron.schedule("5 0 * * *", async () => {
   try {
-    // 1st month free trial: expires after 1 month
+    const now = new Date();
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
 
-    // Exempt users who have active paid subscriptions
+    // 1. Expire 1-month free trials (exempting active subscribers)
     const paidSurgeonProfiles = await SuccessPayment.distinct("profile_id");
     const paidHealthcareOrgs = await SuccessHealthcarePayment.distinct("healthcare_id");
     const exemptIds = [...paidSurgeonProfiles, ...paidHealthcareOrgs].filter(Boolean);
 
-    const result = await sign_up.updateMany(
+    const trialResult = await sign_up.updateMany(
       { 
         _id: { $nin: exemptIds },
-        freetrail2month: true, 
+        isSubscribed: { $ne: true },
+        $or: [{ freetrail1month: true }, { freetrail2month: true }],
         createdAt: { $lte: oneMonthAgo } 
       },
-      { $set: { freetrail2month: false } }
+      { $set: { freetrail1month: false, freetrail2month: false } }
     );
 
-    if (result.modifiedCount > 0) {
-      console.log(`✅ 1-month free trial expired for ${result.modifiedCount} users`);
+    if (trialResult.modifiedCount > 0) {
+      console.log(`✅ 1-month free trial expired for ${trialResult.modifiedCount} users`);
+    }
+
+    // 2. Expire completed 1-year subscriptions
+    const subResult = await sign_up.updateMany(
+      {
+        isSubscribed: true,
+        subscriptionEndDate: { $lte: now }
+      },
+      {
+        $set: {
+          isSubscribed: false,
+          freetrail1month: false,
+          freetrail2month: false
+        }
+      }
+    );
+
+    if (subResult.modifiedCount > 0) {
+      console.log(`🔒 Yearly subscription expired for ${subResult.modifiedCount} users`);
     }
   } catch (error) {
-    console.error("❌ Free trial expiry cron error:", error.message);
+    console.error("❌ Subscription lifecycle cron error:", error.message);
   }
 }, CRON_TZ);
 

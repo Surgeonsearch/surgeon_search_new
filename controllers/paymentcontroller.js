@@ -6,10 +6,16 @@ const SuccessPayment = require("../models/surgeonpaymentsuccess");
 const sign_up = require("../models/signup");
 const razorpay = require("../config/razorpay");
 
+// Surgeon Plan: ₹1750 / 1 Year
+const SURGEON_PLAN_AMOUNT = 1750;
+// Hospital Plan: ₹5500 / 1 Year
+const HOSPITAL_PLAN_AMOUNT = 5500;
+
 exports.createOrder = async (req, res) => {
   try {
+    const amount = SURGEON_PLAN_AMOUNT;
     const options = {
-      amount: 600 * 100, // Razorpay accepts paise (₹600 = 60000 paise)
+      amount: amount * 100, // in paise: 175000 paise
       currency: "INR",
       receipt: "receipt_surgeon_" + Date.now(),
     };
@@ -17,7 +23,7 @@ exports.createOrder = async (req, res) => {
     const order = await razorpay.orders.create(options);
 
     await Payment.create({
-      amount: 600,
+      amount: amount,
       currency: "INR",
       orderId: order.id,
       status: "created",
@@ -26,7 +32,7 @@ exports.createOrder = async (req, res) => {
     res.json({
       success: true,
       orderId: order.id,
-      amount: 600,
+      amount: amount,
       currency: "INR",
       key: process.env.RAZORPAY_KEY_ID || razorpay.key_id,
     });
@@ -38,14 +44,10 @@ exports.createOrder = async (req, res) => {
 
 exports.hospitalpayments = async (req, res) => {
   try {
-    const amount = req.body.amount;
-
-    if (!amount) {
-      return res.status(400).json({ success: false, message: "Amount is required" });
-    }
+    const amount = req.body.amount || HOSPITAL_PLAN_AMOUNT;
 
     const options = {
-      amount: amount * 100, // convert rupees to paise
+      amount: amount * 100, // in paise: 550000 paise
       currency: "INR",
       receipt: "receipt_hospital_" + Date.now(),
     };
@@ -89,8 +91,6 @@ exports.surgeonverifyPayment = async (req, res) => {
     }
 
     const secret = process.env.RAZORPAY_KEY_SECRET || razorpay.key_secret;
-
-    // Razorpay signature check
     const sign = `${razorpay_order_id}|${razorpay_payment_id}`;
 
     const expectedSign = crypto
@@ -98,7 +98,6 @@ exports.surgeonverifyPayment = async (req, res) => {
       .update(sign)
       .digest("hex");
 
-    // FAILED SIGNATURE
     if (expectedSign !== razorpay_signature) {
       await TempPayment.findOneAndUpdate(
         { orderId: razorpay_order_id },
@@ -115,7 +114,7 @@ exports.surgeonverifyPayment = async (req, res) => {
       });
     }
 
-    // SUCCESS SIGNATURE - update temp
+    // Success signature: update temp payment
     const updatedTemp = await TempPayment.findOneAndUpdate(
       { orderId: razorpay_order_id },
       {
@@ -129,18 +128,33 @@ exports.surgeonverifyPayment = async (req, res) => {
     // Create success record
     await SuccessPayment.create({
       profile_id,
-      amount: updatedTemp?.amount || 600,
+      amount: updatedTemp?.amount || SURGEON_PLAN_AMOUNT,
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
       status: "paid",
     });
 
-    // Update user record to active status
-    await sign_up.findByIdAndUpdate(profile_id, { freetrail2month: true });
+    // 1 Year subscription dates
+    const startDate = new Date();
+    const endDate = new Date(startDate.getTime() + 365 * 24 * 60 * 60 * 1000);
+
+    // Update user record: yearly subscription active for 1 year
+    await sign_up.findByIdAndUpdate(profile_id, {
+      freetrail1month: true,
+      freetrail2month: true,
+      isSubscribed: true,
+      subscriptionStartDate: startDate,
+      subscriptionEndDate: endDate,
+    });
 
     return res.json({
       success: true,
-      message: "Payment verified and stored successfully"
+      message: "Payment verified and yearly subscription activated successfully",
+      subscription: {
+        isSubscribed: true,
+        startDate,
+        endDate,
+      }
     });
 
   } catch (error) {
@@ -193,7 +207,6 @@ exports.verifyPaymentHealthcare = async (req, res) => {
       });
     }
 
-    // 1. Update TEMP collection
     const updatedTemp = await TempPayment.findOneAndUpdate(
       { orderId: razorpay_order_id },
       {
@@ -204,16 +217,14 @@ exports.verifyPaymentHealthcare = async (req, res) => {
       { new: true }
     );
 
-    // 2. If no temp record exists, create one
     const tempRecord = updatedTemp || await TempPayment.create({
       healthcare_id: healthcare_id,
-      amount: amount || 0,
+      amount: amount || HOSPITAL_PLAN_AMOUNT,
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
       status: "paid"
     });
 
-    // 3. Insert into HEALTHCARE SUCCESS collection
     await SuccessHealthcarePayment.create({
       healthcare_id: healthcare_id,
       amount: tempRecord.amount,
@@ -222,12 +233,27 @@ exports.verifyPaymentHealthcare = async (req, res) => {
       status: "paid"
     });
 
-    // 4. Update healthcare user record to active status
-    await sign_up.findByIdAndUpdate(healthcare_id, { freetrail2month: true });
+    // 1 Year subscription dates
+    const startDate = new Date();
+    const endDate = new Date(startDate.getTime() + 365 * 24 * 60 * 60 * 1000);
+
+    // Update healthcare user record
+    await sign_up.findByIdAndUpdate(healthcare_id, {
+      freetrail1month: true,
+      freetrail2month: true,
+      isSubscribed: true,
+      subscriptionStartDate: startDate,
+      subscriptionEndDate: endDate,
+    });
 
     return res.json({
       success: true,
-      message: "Healthcare payment verified and saved successfully"
+      message: "Healthcare payment verified and yearly subscription activated successfully",
+      subscription: {
+        isSubscribed: true,
+        startDate,
+        endDate,
+      }
     });
 
   } catch (error) {

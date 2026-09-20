@@ -5,11 +5,49 @@ const { sendOTP } = require("../utils/mail");
 const HospitalProfile = require("../models/hospitalProfileModel");
 const SurgeonProfile = require("../models/surgeonprofile");
 const { OAuth2Client } = require('google-auth-library');
-const client = new OAuth2Client(); // CLIENT_ID will be verified if provided
+const client = new OAuth2Client();
 
-//Signup Handler
+// Helper to evaluate access and subscription validity in real-time
+const evaluateSubscriptionStatus = async (user) => {
+  const now = new Date();
+  const trialDurationMs = 30 * 24 * 60 * 60 * 1000; // 30 days
+  const accountAgeMs = now - new Date(user.createdAt || now);
+  
+  // 1. Trial is active if freetrail1month is not explicitly false and within 30 days
+  const isTrialActive = user.freetrail1month !== false && accountAgeMs < trialDurationMs;
+
+  // 2. Subscription is active if isSubscribed is true and subscriptionEndDate > now
+  const isSubscriptionActive = user.isSubscribed === true && 
+    user.subscriptionEndDate && 
+    new Date(user.subscriptionEndDate) > now;
+
+  const hasAccess = isTrialActive || isSubscriptionActive;
+
+  // Lazily update state in DB if trial or subscription has expired
+  let needsUpdate = false;
+  if (!isTrialActive && user.freetrail1month !== false && !isSubscriptionActive) {
+    user.freetrail1month = false;
+    user.freetrail2month = false;
+    needsUpdate = true;
+  }
+  if (!isSubscriptionActive && user.isSubscribed === true) {
+    user.isSubscribed = false;
+    needsUpdate = true;
+  }
+  if (needsUpdate) {
+    await user.save();
+  }
+
+  return {
+    isTrialActive,
+    isSubscriptionActive,
+    hasAccess,
+  };
+};
+
+// Signup Handler
 const signup = async (body) => {
-  const { type, fullname, email, password,mobilenumber } = body;
+  const { type, fullname, email, password, mobilenumber } = body;
   const existingUser = await sign_up.findOne({ email });
   if (existingUser) {
     return { code: 400, error: "User already exists" };
@@ -19,7 +57,7 @@ const signup = async (body) => {
   // Generate OTP (4-digit)
   const otp = Math.floor(1000 + Math.random() * 9000).toString();
   const token = crypto.randomBytes(16).toString("hex");
-  // Save user with OTP (not verified yet)
+
   const user = new sign_up({
     type,
     fullname,
@@ -29,7 +67,9 @@ const signup = async (body) => {
     token,
     otp,
     isVerified: false,
+    freetrail1month: true,
     freetrail2month: true,
+    isSubscribed: false,
   });
   await user.save();
 
@@ -41,7 +81,7 @@ const signup = async (body) => {
   };
 };
 
-//Signin Handler
+// Signin Handler
 const signin = async (body) => {
   const { email, password } = body;
   const user = await sign_up.findOne({ email });
@@ -57,6 +97,9 @@ const signin = async (body) => {
   const newToken = crypto.randomBytes(16).toString("hex");
   user.token = newToken;
   await user.save();
+
+  // Evaluate real-time subscription status
+  const { isTrialActive, isSubscriptionActive, hasAccess } = await evaluateSubscriptionStatus(user);
 
   // Hospital profile check
   const healthProfile = await HospitalProfile.findOne({
@@ -80,14 +123,18 @@ const signin = async (body) => {
         email: user.email,
         mobilenumber: user.mobilenumber,
         type: user.type,
-        freetrail2month:user.freetrail2month,
+        freetrail1month: isTrialActive,
+        freetrail2month: hasAccess, // Backward-compatibility alias
+        isSubscribed: isSubscriptionActive,
+        subscriptionStartDate: user.subscriptionStartDate || null,
+        subscriptionEndDate: user.subscriptionEndDate || null,
+        hasAccess: hasAccess,
         healthprofile: hasHealthProfile,
-        surgeonprofile: hasSurgeonProfile,  // <-- Added
+        surgeonprofile: hasSurgeonProfile,
       },
     },
   };
 };
-
 
 const verifyOTP = async (body) => {
   const { email, otp } = body;
@@ -110,52 +157,48 @@ const googleSignin = async (body) => {
   
   let email = clientEmail;
 
-  // Verify token if provided (Recommended for Production)
   if (idToken) {
     try {
       const ticket = await client.verifyIdToken({
-          idToken: idToken,
-          audience: '692027562141-g1i83eh2gdq3kkck0qo8b6bemerj6vfn.apps.googleusercontent.com', 
+        idToken: idToken,
+        audience: '692027562141-g1i83eh2gdq3kkck0qo8b6bemerj6vfn.apps.googleusercontent.com', 
       });
       const payload = ticket.getPayload();
       email = payload['email'];
-      // You can also verify payload['sub'] matches googleId if needed
     } catch (err) {
       console.error("Token verification failed:", err);
-      // For now, we fall back to clientEmail if verification fails 
-      // but in production you should return an error.
     }
   }
   
   let user = await sign_up.findOne({ email });
   
   if (!user) {
-    // Create new user if doesn't exist
     const token = crypto.randomBytes(16).toString("hex");
     user = new sign_up({
       type,
       fullname,
       email,
-      password: "google_account", // Placeholder
+      password: "google_account",
       token,
       isVerified: true,
+      freetrail1month: true,
       freetrail2month: true,
+      isSubscribed: false,
     });
     await user.save();
   } else {
-    // Update token for existing user
     const newToken = crypto.randomBytes(16).toString("hex");
     user.token = newToken;
     await user.save();
   }
 
-  // Hospital profile check
+  const { isTrialActive, isSubscriptionActive, hasAccess } = await evaluateSubscriptionStatus(user);
+
   const healthProfile = await HospitalProfile.findOne({
     healthcare_id: user._id,
   });
   const hasHealthProfile = !!healthProfile;
 
-  // Surgeon profile check
   const surgeonProfile = await SurgeonProfile.findOne({
     profile_id: user._id,
   });
@@ -171,7 +214,12 @@ const googleSignin = async (body) => {
         email: user.email,
         mobilenumber: user.mobilenumber,
         type: user.type,
-        freetrail2month: user.freetrail2month,
+        freetrail1month: isTrialActive,
+        freetrail2month: hasAccess,
+        isSubscribed: isSubscriptionActive,
+        subscriptionStartDate: user.subscriptionStartDate || null,
+        subscriptionEndDate: user.subscriptionEndDate || null,
+        hasAccess: hasAccess,
         healthprofile: hasHealthProfile,
         surgeonprofile: hasSurgeonProfile,
       },
