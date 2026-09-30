@@ -207,7 +207,7 @@ const eligiblecheckforjobpost = async (req, res) => {
     // Evaluate subscription and trial status
     const now = new Date();
     const trialDurationMs = 30 * 24 * 60 * 60 * 1000;
-    const isTrialActive = user.freetrail1month !== false && (now - new Date(user.createdAt)) < trialDurationMs;
+    const isTrialActive = (user.freetrail1month === true || user.freetrail2month === true) && (now - new Date(user.createdAt)) < trialDurationMs;
     const isSubscriptionActive = user.isSubscribed === true && user.subscriptionEndDate && new Date(user.subscriptionEndDate) > now;
     const hasAccess = isTrialActive || isSubscriptionActive;
 
