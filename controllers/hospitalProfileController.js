@@ -55,8 +55,8 @@ const createHospitalProfile = async (req, res) => {
       paymentAmount = 1000;
     }
 
-    // Assign final payment (Fixed ₹5500 as per latest specification)
-    profileData.paymentAmount = 5500;
+    // Assign final payment (Fixed ₹1500 as per latest specification)
+    profileData.paymentAmount = 1500;
 
     // ----------------------------------
 
@@ -105,9 +105,12 @@ const editHospitalProfile = async (req, res) => {
       departmentsAvailable: req.body.departmentsAvailable,
       hrContact: req.body.hrContact,
       termsAccepted: req.body.termsAccepted,
-      paymentAmount: existingProfile.paymentAmount, // 🔒 PAYMENT LOCKED
-      isKYCVerified: req.body.isKYCVerified // ✅ KYC ALLOWED
+      paymentAmount: 1500, // Fixed ₹1500
     };
+
+    if (req.body.isKYCVerified !== undefined) {
+      allowedUpdates.isKYCVerified = req.body.isKYCVerified === true || req.body.isKYCVerified === "true";
+    }
 
     // ✅ Upload new logo if provided
     if (req.files && req.files["hospitalLogo"]) {
@@ -128,17 +131,37 @@ const editHospitalProfile = async (req, res) => {
       { new: true }
     );
 
-    // ✅ SYNC KYC TO ALL JOB POSTS (STRING + OBJECTID SAFE FIX ✅)
-    if (req.body.isKYCVerified === true || req.body.isKYCVerified === "true") {
+    // ✅ SYNC KYC TO ALL JOB POSTS
+    if (req.body.isKYCVerified !== undefined) {
+      const isVerified = req.body.isKYCVerified === true || req.body.isKYCVerified === "true";
       await JobPost.updateMany(
         {
           $or: [
-            { healthcare_id: healthcare_id }, // ✅ for STRING
-            { healthcare_id: new mongoose.Types.ObjectId(healthcare_id) } // ✅ for ObjectId
+            { healthcare_id: healthcare_id },
+            { healthcare_id: new mongoose.Types.ObjectId(healthcare_id) }
           ]
         },
-        { $set: { isKYCVerified: true } }
+        { $set: { isKYCVerified: isVerified } }
       );
+    }
+
+    // ✅ ADMIN COLLECT PAYMENT & ACTIVATE ACCOUNT (1 MONTH)
+    if (
+      req.body.activateSubscription === true ||
+      req.body.activateSubscription === "true" ||
+      req.body.isPaymentReceived === true ||
+      req.body.isPaymentReceived === "true"
+    ) {
+      const startDate = new Date();
+      const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000); // 1 Month
+
+      await sign_up.findByIdAndUpdate(healthcare_id, {
+        freetrail1month: false,
+        freetrail2month: false,
+        isSubscribed: true,
+        subscriptionStartDate: startDate,
+        subscriptionEndDate: endDate,
+      });
     }
 
     res.status(200).json({
@@ -173,17 +196,28 @@ const getHospitalProfileById = async (req, res) => {
       });
     }
 
+    // Fetch user account info to get real-time subscription details
+    const user = await sign_up.findById(healthcare_id).lean();
+    const now = new Date();
+    const isSubscribed = user?.isSubscribed === true && user?.subscriptionEndDate && new Date(user.subscriptionEndDate) > now;
+
     // Convert logo URL only if exists
     const hospitalLogo = profile.hospitalLogo
       ? `http://13.203.194.88:3000/${profile.hospitalLogo}`
       : null;
 
-    // Return everything + updated logo URL
+    // Return everything + updated logo URL + subscription details
     res.status(200).json({
       message: "Hospital profile fetched successfully",
       data: {
         ...profile,
-        hospitalLogo
+        hospitalLogo,
+        isSubscribed: !!isSubscribed,
+        subscriptionStartDate: user?.subscriptionStartDate || null,
+        subscriptionEndDate: user?.subscriptionEndDate || null,
+        paymentAmount: 1500,
+        email: profile.email || user?.email || '',
+        phoneNumber: profile.phoneNumber || user?.mobilenumber || '',
       },
     });
 
@@ -204,29 +238,31 @@ const eligiblecheckforjobpost = async (req, res) => {
     const user = await sign_up.findById(id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    // Evaluate subscription and trial status
+    // Hospitals have NO free trial. Must be verified by admin and payment collected (1 month active).
     const now = new Date();
-    const trialDurationMs = 30 * 24 * 60 * 60 * 1000;
-    const isTrialActive = (user.freetrail1month === true || user.freetrail2month === true) && (now - new Date(user.createdAt)) < trialDurationMs;
     const isSubscriptionActive = user.isSubscribed === true && user.subscriptionEndDate && new Date(user.subscriptionEndDate) > now;
-    const hasAccess = isTrialActive || isSubscriptionActive;
 
     // 2. Find hospital using healthcare_id = user._id
     const hospital = await HospitalProfile.findOne({ healthcare_id: id })
-      .select("paymentAmount healthcare_id facilityCategory hospitalType");
+      .select("paymentAmount healthcare_id facilityCategory hospitalType isKYCVerified");
+
+    const isKYCVerified = hospital?.isKYCVerified === true;
+    const hasAccess = isSubscriptionActive && isKYCVerified;
 
     return res.status(200).json({
       _id: user._id,
       fullname: user.fullname,
       email: user.email,
-      freetrail1month: isTrialActive,
-      freetrail2month: hasAccess, // backward compatibility
+      freetrail1month: false,
+      freetrail2month: false,
       isSubscribed: isSubscriptionActive,
+      isKYCVerified: isKYCVerified,
       subscriptionStartDate: user.subscriptionStartDate || null,
       subscriptionEndDate: user.subscriptionEndDate || null,
       hasAccess: hasAccess,
+      canPostJobs: hasAccess,
       healthcare_id: hospital ? hospital.healthcare_id : null,
-      paymentAmount: 5500, // Fixed ₹5500 as requested
+      paymentAmount: 1500, // Fixed ₹1500 as requested
       facilityCategory: hospital ? hospital.facilityCategory : null,
       hospitalType: hospital ? hospital.hospitalType : null
     });
@@ -262,6 +298,23 @@ const createHospitalJobPost = async (req, res) => {
     if (!hospital) {
       return res.status(404).json({
         message: "No hospital found with the given healthcare_id"
+      });
+    }
+
+    // Require KYC verification before posting jobs
+    if (!hospital.isKYCVerified) {
+      return res.status(403).json({
+        message: "Admin KYC verification is pending. KYC must be verified to post jobs."
+      });
+    }
+
+    // Require active subscription (payment of 1500 received)
+    const user = await sign_up.findById(jobData.healthcare_id);
+    const now = new Date();
+    const isSubscribed = user?.isSubscribed === true && user?.subscriptionEndDate && new Date(user.subscriptionEndDate) > now;
+    if (!isSubscribed) {
+      return res.status(403).json({
+        message: "Payment of ₹1500 required to activate your account for posting jobs."
       });
     }
 
@@ -309,6 +362,9 @@ const getAllHospitalJobPosts = async (req, res) => {
     if (!filters.status) {
       filters.status = { $in: ["job filled", "extended", "Active"] };
     }
+
+    // ✅ KYC FILTER - ONLY SHOW JOBS FROM KYC VERIFIED HOSPITALS
+    filters.isKYCVerified = true;
 
     // ✅ Convert numeric strings to numbers
     Object.keys(filters).forEach(key => {

@@ -21,13 +21,14 @@ cron.schedule("5 0 * * *", async () => {
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
 
-    // 1. Expire 1-month free trials (exempting active subscribers)
+    // 1. Expire 1-month free trials for surgeons (exempting active subscribers)
     const paidSurgeonProfiles = await SuccessPayment.distinct("profile_id");
     const paidHealthcareOrgs = await SuccessHealthcarePayment.distinct("healthcare_id");
     const exemptIds = [...paidSurgeonProfiles, ...paidHealthcareOrgs].filter(Boolean);
 
     const trialResult = await sign_up.updateMany(
       { 
+        type: { $in: ["Surgeon", "surgeon"] },
         _id: { $nin: exemptIds },
         isSubscribed: { $ne: true },
         $or: [{ freetrail1month: true }, { freetrail2month: true }],
@@ -37,10 +38,10 @@ cron.schedule("5 0 * * *", async () => {
     );
 
     if (trialResult.modifiedCount > 0) {
-      console.log(`✅ 1-month free trial expired for ${trialResult.modifiedCount} users`);
+      console.log(`✅ 1-month free trial expired for ${trialResult.modifiedCount} surgeons`);
     }
 
-    // 2. Expire completed 1-year subscriptions
+    // 2. Expire completed 1-month subscriptions
     const subResult = await sign_up.updateMany(
       {
         isSubscribed: true,
@@ -56,7 +57,7 @@ cron.schedule("5 0 * * *", async () => {
     );
 
     if (subResult.modifiedCount > 0) {
-      console.log(`🔒 Yearly subscription expired for ${subResult.modifiedCount} users`);
+      console.log(`🔒 Monthly subscription expired for ${subResult.modifiedCount} users`);
     }
   } catch (error) {
     console.error("❌ Subscription lifecycle cron error:", error.message);

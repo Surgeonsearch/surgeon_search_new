@@ -13,8 +13,10 @@ const evaluateSubscriptionStatus = async (user) => {
   const trialDurationMs = 30 * 24 * 60 * 60 * 1000; // 30 days
   const accountAgeMs = now - new Date(user.createdAt || now);
   
-  // 1. Trial is active if freetrail1month is not explicitly false and within 30 days
-  const isTrialActive = user.freetrail1month !== false && accountAgeMs < trialDurationMs;
+  const isSurgeon = user.type === "Surgeon" || user.type === "surgeon";
+
+  // 1. 1-Month Free Trial is ONLY for Surgeons
+  const isTrialActive = isSurgeon && user.freetrail1month !== false && accountAgeMs < trialDurationMs;
 
   // 2. Subscription is active if isSubscribed is true and subscriptionEndDate > now
   const isSubscriptionActive = user.isSubscribed === true && 
@@ -25,7 +27,7 @@ const evaluateSubscriptionStatus = async (user) => {
 
   // Lazily update state in DB if trial or subscription has expired
   let needsUpdate = false;
-  if (!isTrialActive && user.freetrail1month !== false && !isSubscriptionActive) {
+  if (!isTrialActive && user.freetrail1month !== false && !isSubscriptionActive && isSurgeon) {
     user.freetrail1month = false;
     user.freetrail2month = false;
     needsUpdate = true;
@@ -58,6 +60,8 @@ const signup = async (body) => {
   const otp = Math.floor(1000 + Math.random() * 9000).toString();
   const token = crypto.randomBytes(16).toString("hex");
 
+  const isSurgeon = type === "Surgeon" || type === "surgeon";
+
   const user = new sign_up({
     type,
     fullname,
@@ -67,8 +71,8 @@ const signup = async (body) => {
     token,
     otp,
     isVerified: false,
-    freetrail1month: true,
-    freetrail2month: true,
+    freetrail1month: isSurgeon ? true : false,
+    freetrail2month: isSurgeon ? true : false,
     isSubscribed: false,
   });
   await user.save();
@@ -113,6 +117,10 @@ const signin = async (body) => {
   });
   const hasSurgeonProfile = !!surgeonProfile;
 
+  const isSurgeon = user.type === "Surgeon" || user.type === "surgeon";
+  const isKYCVerified = healthProfile?.isKYCVerified === true;
+  const effectiveAccess = isSurgeon ? hasAccess : (isSubscriptionActive && isKYCVerified);
+
   return {
     code: 200,
     data: {
@@ -124,11 +132,12 @@ const signin = async (body) => {
         mobilenumber: user.mobilenumber,
         type: user.type,
         freetrail1month: isTrialActive,
-        freetrail2month: hasAccess, // Backward-compatibility alias
+        freetrail2month: effectiveAccess, // Backward-compatibility alias
         isSubscribed: isSubscriptionActive,
+        isKYCVerified: isKYCVerified,
         subscriptionStartDate: user.subscriptionStartDate || null,
         subscriptionEndDate: user.subscriptionEndDate || null,
-        hasAccess: hasAccess,
+        hasAccess: effectiveAccess,
         healthprofile: hasHealthProfile,
         surgeonprofile: hasSurgeonProfile,
       },
@@ -173,6 +182,7 @@ const googleSignin = async (body) => {
   let user = await sign_up.findOne({ email });
   
   if (!user) {
+    const isSurgeon = type === "Surgeon" || type === "surgeon";
     const token = crypto.randomBytes(16).toString("hex");
     user = new sign_up({
       type,
@@ -181,8 +191,8 @@ const googleSignin = async (body) => {
       password: "google_account",
       token,
       isVerified: true,
-      freetrail1month: true,
-      freetrail2month: true,
+      freetrail1month: isSurgeon ? true : false,
+      freetrail2month: isSurgeon ? true : false,
       isSubscribed: false,
     });
     await user.save();
@@ -204,6 +214,10 @@ const googleSignin = async (body) => {
   });
   const hasSurgeonProfile = !!surgeonProfile;
 
+  const isSurgeon = user.type === "Surgeon" || user.type === "surgeon";
+  const isKYCVerified = healthProfile?.isKYCVerified === true;
+  const effectiveAccess = isSurgeon ? hasAccess : (isSubscriptionActive && isKYCVerified);
+
   return {
     code: 200,
     data: {
@@ -215,11 +229,12 @@ const googleSignin = async (body) => {
         mobilenumber: user.mobilenumber,
         type: user.type,
         freetrail1month: isTrialActive,
-        freetrail2month: hasAccess,
+        freetrail2month: effectiveAccess,
         isSubscribed: isSubscriptionActive,
+        isKYCVerified: isKYCVerified,
         subscriptionStartDate: user.subscriptionStartDate || null,
         subscriptionEndDate: user.subscriptionEndDate || null,
-        hasAccess: hasAccess,
+        hasAccess: effectiveAccess,
         healthprofile: hasHealthProfile,
         surgeonprofile: hasSurgeonProfile,
       },

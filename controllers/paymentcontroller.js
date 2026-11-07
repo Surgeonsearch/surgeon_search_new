@@ -6,10 +6,10 @@ const SuccessPayment = require("../models/surgeonpaymentsuccess");
 const sign_up = require("../models/signup");
 const razorpay = require("../config/razorpay");
 
-// Surgeon Plan: ₹1750 / 1 Year
-const SURGEON_PLAN_AMOUNT = 1750;
-// Hospital Plan: ₹5500 / 1 Year
-const HOSPITAL_PLAN_AMOUNT = 5500;
+// Surgeon Plan: ₹400 / 1 Month
+const SURGEON_PLAN_AMOUNT = 400;
+// Hospital Plan: ₹1500 / 1 Month
+const HOSPITAL_PLAN_AMOUNT = 1500;
 
 exports.createOrder = async (req, res) => {
   try {
@@ -134,11 +134,11 @@ exports.surgeonverifyPayment = async (req, res) => {
       status: "paid",
     });
 
-    // 1 Year subscription dates
+    // 1 Month subscription dates (30 days)
     const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + 365 * 24 * 60 * 60 * 1000);
+    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-    // Update user record: yearly subscription active for 1 year
+    // Update user record: monthly subscription active for 1 month
     await sign_up.findByIdAndUpdate(profile_id, {
       freetrail1month: true,
       freetrail2month: true,
@@ -149,7 +149,7 @@ exports.surgeonverifyPayment = async (req, res) => {
 
     return res.json({
       success: true,
-      message: "Payment verified and yearly subscription activated successfully",
+      message: "Payment verified and monthly subscription activated successfully",
       subscription: {
         isSubscribed: true,
         startDate,
@@ -233,14 +233,14 @@ exports.verifyPaymentHealthcare = async (req, res) => {
       status: "paid"
     });
 
-    // 1 Year subscription dates
+    // 1 Month subscription dates (30 days)
     const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + 365 * 24 * 60 * 60 * 1000);
+    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-    // Update healthcare user record
+    // Update healthcare user record: monthly subscription active for 1 month
     await sign_up.findByIdAndUpdate(healthcare_id, {
-      freetrail1month: true,
-      freetrail2month: true,
+      freetrail1month: false,
+      freetrail2month: false,
       isSubscribed: true,
       subscriptionStartDate: startDate,
       subscriptionEndDate: endDate,
@@ -248,7 +248,7 @@ exports.verifyPaymentHealthcare = async (req, res) => {
 
     return res.json({
       success: true,
-      message: "Healthcare payment verified and yearly subscription activated successfully",
+      message: "Healthcare payment verified and monthly subscription activated successfully",
       subscription: {
         isSubscribed: true,
         startDate,
