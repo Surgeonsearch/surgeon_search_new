@@ -7,7 +7,7 @@ const sign_up = require("../models/signup");
 const razorpay = require("../config/razorpay");
 
 // Surgeon Plan: ₹400 / 1 Month
-const SURGEON_PLAN_AMOUNT = 400;
+const SURGEON_PLAN_AMOUNT = 291;//offer price for 7 days
 // Hospital Plan: ₹1500 / 1 Month
 const HOSPITAL_PLAN_AMOUNT = 1500;
 
