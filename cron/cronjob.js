@@ -18,10 +18,12 @@ const CRON_TZ = { timezone: "Asia/Kolkata" };
 cron.schedule("5 0 * * *", async () => {
   try {
     const now = new Date();
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    // const oneMonthAgo = new Date();
+    // oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    // 1. Expire 1-month free trials for surgeons (exempting active subscribers)
+    // // 1. Expire 1-month free trials for surgeons (exempting active subscribers)
+    // 1. Expire 7-day free trials for surgeons (exempting active subscribers)
     const paidSurgeonProfiles = await SuccessPayment.distinct("profile_id");
     const paidHealthcareOrgs = await SuccessHealthcarePayment.distinct("healthcare_id");
     const exemptIds = [...paidSurgeonProfiles, ...paidHealthcareOrgs].filter(Boolean);
@@ -32,16 +34,19 @@ cron.schedule("5 0 * * *", async () => {
         _id: { $nin: exemptIds },
         isSubscribed: { $ne: true },
         $or: [{ freetrail1month: true }, { freetrail2month: true }],
-        createdAt: { $lte: oneMonthAgo } 
+        // createdAt: { $lte: oneMonthAgo }
+        createdAt: { $lte: sevenDaysAgo }
       },
       { $set: { freetrail1month: false, freetrail2month: false } }
     );
 
     if (trialResult.modifiedCount > 0) {
-      console.log(`✅ 1-month free trial expired for ${trialResult.modifiedCount} surgeons`);
+      // console.log(`✅ 1-month free trial expired for ${trialResult.modifiedCount} surgeons`);
+      console.log(`✅ 7-day free trial expired for ${trialResult.modifiedCount} surgeons`);
     }
 
-    // 2. Expire completed 1-month subscriptions
+    // // 2. Expire completed 1-month subscriptions
+    // 2. Expire completed subscriptions
     const subResult = await sign_up.updateMany(
       {
         isSubscribed: true,
@@ -57,7 +62,8 @@ cron.schedule("5 0 * * *", async () => {
     );
 
     if (subResult.modifiedCount > 0) {
-      console.log(`🔒 Monthly subscription expired for ${subResult.modifiedCount} users`);
+      // console.log(`🔒 Monthly subscription expired for ${subResult.modifiedCount} users`);
+      console.log(`🔒 Subscription expired for ${subResult.modifiedCount} users`);
     }
   } catch (error) {
     console.error("❌ Subscription lifecycle cron error:", error.message);

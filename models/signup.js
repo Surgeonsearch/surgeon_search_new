@@ -34,7 +34,8 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    // 1-month free trial (default: true for new signups)
+    // // 1-month free trial (default: true for new signups)
+    // 7-day free trial (duration is measured from account creation)
     freetrail1month: {
       type: Boolean,
       default: true,

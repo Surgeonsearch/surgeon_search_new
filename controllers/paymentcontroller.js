@@ -6,10 +6,26 @@ const SuccessPayment = require("../models/surgeonpaymentsuccess");
 const sign_up = require("../models/signup");
 const razorpay = require("../config/razorpay");
 
-// Surgeon Plan: ₹400 / 1 Month
-const SURGEON_PLAN_AMOUNT = 400;
+// // Surgeon Plan: ₹400 / 1 Month
+// const SURGEON_PLAN_AMOUNT = 400;
+// Surgeon Plan: ₹291 / 6 Calendar Months
+const SURGEON_PLAN_AMOUNT = 291;
 // Hospital Plan: ₹1500 / 1 Month
 const HOSPITAL_PLAN_AMOUNT = 1500;
+
+const addCalendarMonths = (date, months) => {
+  const result = new Date(date);
+  const dayOfMonth = result.getDate();
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+  const lastDayOfMonth = new Date(
+    result.getFullYear(),
+    result.getMonth() + 1,
+    0
+  ).getDate();
+  result.setDate(Math.min(dayOfMonth, lastDayOfMonth));
+  return result;
+};
 
 exports.createOrder = async (req, res) => {
   try {
@@ -134,14 +150,19 @@ exports.surgeonverifyPayment = async (req, res) => {
       status: "paid",
     });
 
-    // 1 Month subscription dates (30 days)
+    // // 1 Month subscription dates (30 days)
+    // const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+    // Surgeon subscription dates: 6 calendar months
     const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const endDate = addCalendarMonths(startDate, 6);
 
-    // Update user record: monthly subscription active for 1 month
+    // // Update user record: monthly subscription active for 1 month
+    // Update user record: subscription active for 6 calendar months
     await sign_up.findByIdAndUpdate(profile_id, {
-      freetrail1month: true,
-      freetrail2month: true,
+      // freetrail1month: true,
+      // freetrail2month: true,
+      freetrail1month: false,
+      freetrail2month: false,
       isSubscribed: true,
       subscriptionStartDate: startDate,
       subscriptionEndDate: endDate,
@@ -149,7 +170,8 @@ exports.surgeonverifyPayment = async (req, res) => {
 
     return res.json({
       success: true,
-      message: "Payment verified and monthly subscription activated successfully",
+      // message: "Payment verified and monthly subscription activated successfully",
+      message: "Payment verified and 6-month subscription activated successfully",
       subscription: {
         isSubscribed: true,
         startDate,

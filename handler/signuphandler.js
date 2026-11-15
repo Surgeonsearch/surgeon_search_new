@@ -10,12 +10,14 @@ const client = new OAuth2Client();
 // Helper to evaluate access and subscription validity in real-time
 const evaluateSubscriptionStatus = async (user) => {
   const now = new Date();
-  const trialDurationMs = 30 * 24 * 60 * 60 * 1000; // 30 days
+  // const trialDurationMs = 30 * 24 * 60 * 60 * 1000; // 30 days
+  const trialDurationMs = 7 * 24 * 60 * 60 * 1000; // 7 days from account creation
   const accountAgeMs = now - new Date(user.createdAt || now);
   
   const isSurgeon = user.type === "Surgeon" || user.type === "surgeon";
 
-  // 1. 1-Month Free Trial is ONLY for Surgeons
+  // // 1. 1-Month Free Trial is ONLY for Surgeons
+  // 1. 7-day free trial is ONLY for Surgeons
   const isTrialActive = isSurgeon && user.freetrail1month !== false && accountAgeMs < trialDurationMs;
 
   // 2. Subscription is active if isSubscribed is true and subscriptionEndDate > now
