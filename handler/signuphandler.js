@@ -133,6 +133,7 @@ const signin = async (body) => {
     code: 200,
     data: {
       message: "Signin successful",
+      token: user.token,
       user: {
         _id: user._id,
         fullname: user.fullname,

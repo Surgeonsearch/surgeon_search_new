@@ -1,7 +1,11 @@
 const JobApplication = require("../models/JobApplicationmodel");
 const SurgeonProfile =require("../models/surgeonprofile")
 const HospitalProfile = require("../models/hospitalProfileModel");
+const JobPost = require("../models/hospitalJobPostModel");
 const { sendToUser } = require("../utils/sendNotification");
+
+const isSurgeon = (user) => ["Surgeon", "surgeon"].includes(user.type);
+const isHealthcare = (user) => user.type === "Healthcare Organizations";
 
 const applyForJob = async (req, res) => {
   try {
@@ -90,7 +94,17 @@ const getAppliedJobsBySurgeon = async (req, res) => {
       return res.status(400).json({ message: "surgeonprofile_id is required." });
     }
 
-    const appliedJobs = await JobApplication.find({ surgeonprofile_id }).lean();
+    if (!isSurgeon(req.authUser)) {
+      return res.status(403).json({ message: "Surgeon access required." });
+    }
+
+    if (surgeonprofile_id !== req.authUser._id.toString()) {
+      return res.status(403).json({ message: "You can only view your own applications." });
+    }
+
+    const appliedJobs = await JobApplication.find({
+      surgeonprofile_id: req.authUser._id,
+    }).lean();
 
     if (appliedJobs.length === 0) {
       return res.status(404).json({ message: "No applications found." });
@@ -141,6 +155,19 @@ const getAppliedJobsByJobId = async (req, res) => {
 
     if (!job_id) {
       return res.status(400).json({ message: "job_id is required." });
+    }
+
+    if (!isHealthcare(req.authUser)) {
+      return res.status(403).json({ message: "Healthcare access required." });
+    }
+
+    const ownedJob = await JobPost.findOne({
+      _id: job_id,
+      healthcare_id: req.authUser._id,
+    }).select("_id").lean();
+
+    if (!ownedJob) {
+      return res.status(404).json({ message: "Job not found." });
     }
 
     // Fetch job applications
@@ -207,6 +234,19 @@ const editAppliedJobsBySurgeonAndJobId = async (req, res) => {
       return res.status(400).json({
         message: "surgeonprofile_id and job_id are required"
       })
+    }
+
+    if (!isHealthcare(req.authUser)) {
+      return res.status(403).json({ message: "Healthcare access required." });
+    }
+
+    const ownedJob = await JobPost.findOne({
+      _id: job_id,
+      healthcare_id: req.authUser._id,
+    }).select("_id").lean();
+
+    if (!ownedJob) {
+      return res.status(404).json({ message: "Job not found." });
     }
 
     // 1. Fetch exact application
@@ -298,8 +338,21 @@ const getAppliedJobsByHealthcare = async (req, res) => {
       return res.status(400).json({ message: "healthcare_id is required." });
     }
 
-    // Get job applications belonging to this healthcare
-    const appliedJobs = await JobApplication.find({ healthcare_id }).lean();
+    if (!isHealthcare(req.authUser)) {
+      return res.status(403).json({ message: "Healthcare access required." });
+    }
+
+    if (healthcare_id !== req.authUser._id.toString()) {
+      return res.status(403).json({ message: "You can only view applications for your account." });
+    }
+
+    const ownedJobs = await JobPost.find({
+      healthcare_id: req.authUser._id,
+    }).select("_id").lean();
+    const ownedJobIds = ownedJobs.map((job) => job._id);
+    const appliedJobs = await JobApplication.find({
+      job_id: { $in: ownedJobIds },
+    }).lean();
 
     if (appliedJobs.length === 0) {
       return res.status(404).json({ message: "No applications found." });
