@@ -60,6 +60,14 @@ const applyForJob = async (req, res) => {
       });
     }
 
+    if (!isSurgeon(req.authUser)) {
+      return res.status(403).json({ message: "Surgeon access required." });
+    }
+
+    if (surgeonprofile_id !== req.authUser._id.toString()) {
+      return res.status(403).json({ message: "You can only apply using your own profile." });
+    }
+
     // ✅ Check if already applied
     const alreadyApplied = await JobApplication.findOne({
       job_id,

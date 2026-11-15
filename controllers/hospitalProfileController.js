@@ -13,6 +13,13 @@ const createHospitalProfile = async (req, res) => {
       isKYCVerified: false 
     };
 
+    if (
+      req.authUser.type !== "Admin" &&
+      String(profileData.healthcare_id) !== req.authUser._id.toString()
+    ) {
+      return res.status(403).json({ message: "You can only create your own hospital profile." });
+    }
+
     // Save hospital logo if uploaded
     if (req.files && req.files["hospitalLogo"]) {
       profileData.hospitalLogo = path.join(
@@ -84,6 +91,13 @@ const editHospitalProfile = async (req, res) => {
       return res.status(400).json({
         message: "healthcare_id is required",
       });
+    }
+
+    if (
+      req.authUser.type !== "Admin" &&
+      healthcare_id !== req.authUser._id.toString()
+    ) {
+      return res.status(403).json({ message: "You can only edit your own hospital profile." });
     }
 
     // ✅ Fetch existing profile
@@ -188,6 +202,13 @@ const getHospitalProfileById = async (req, res) => {
       });
     }
 
+    if (
+      req.authUser.type !== "Admin" &&
+      healthcare_id !== req.authUser._id.toString()
+    ) {
+      return res.status(403).json({ message: "You can only view your own hospital profile." });
+    }
+
     // Fetch FULL hospital profile by healthcare_id
     const profile = await HospitalProfile.findOne({ healthcare_id }).lean();
 
@@ -234,6 +255,13 @@ const getHospitalProfileById = async (req, res) => {
 const eligiblecheckforjobpost = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (
+      req.authUser.type !== "Admin" &&
+      id !== req.authUser._id.toString()
+    ) {
+      return res.status(403).json({ message: "You can only view your own job-post eligibility." });
+    }
 
     // 1. Find user
     const user = await sign_up.findById(id);
@@ -289,6 +317,10 @@ const createHospitalJobPost = async (req, res) => {
       return res.status(400).json({
         message: "Healthcare ID is required to create a job post"
       });
+    }
+
+    if (String(jobData.healthcare_id) !== req.authUser._id.toString()) {
+      return res.status(403).json({ message: "You can only post jobs for your hospital." });
     }
 
     // auto fetch hospital name, location, logo
@@ -363,7 +395,7 @@ const getAllHospitalJobPosts = async (req, res) => {
     // The prior filter also included filled jobs:
     // filters.status = { $in: ["job filled", "extended", "Active"] };
     if (!filters.status) {
-      filters.status = { $in: ["extended", "Active"] };
+      filters.status = { $in: ["job filled", "extended", "Active"] };
     }
 
     // ✅ KYC FILTER - ONLY SHOW JOBS FROM KYC VERIFIED HOSPITALS
@@ -430,6 +462,13 @@ const getJobsByHospital = async (req, res) => {
       });
     }
 
+    if (
+      req.authUser.type !== "Admin" &&
+      healthcare_id !== req.authUser._id.toString()
+    ) {
+      return res.status(403).json({ message: "You can only view your own job posts." });
+    }
+
     // Main filter with healthcare_id
     const filter = { healthcare_id };
 
@@ -479,6 +518,13 @@ const getHospitalJobPostforsurgeon = async (req, res) => {
       return res.status(404).json({ message: "Job post not found." });
     }
 
+    if (
+      req.authUser.type === "Healthcare Organizations" &&
+      String(job.healthcare_id) !== req.authUser._id.toString()
+    ) {
+      return res.status(404).json({ message: "Job post not found." });
+    }
+
     // ----- ADD PREFIX HERE ONLY -----
     const prefix = "http://13.203.194.88:3000/";
 
@@ -520,8 +566,13 @@ const JobPostForHospitalEdit = async (req, res) => {
     }
 
     // ✅ UPDATE JOB POST
-    const updatedJob = await JobPost.findByIdAndUpdate(
-      id,
+    // const updatedJob = await JobPost.findByIdAndUpdate(
+    //   id,
+    //   updateData,
+    //   { new: true, runValidators: true }
+    // ).lean()
+    const updatedJob = await JobPost.findOneAndUpdate(
+      { _id: id, healthcare_id: req.authUser._id },
       updateData,
       { new: true, runValidators: true }
     ).lean()

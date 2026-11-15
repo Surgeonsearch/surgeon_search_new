@@ -1,5 +1,7 @@
 const express = require("express");
 const router = express.Router();
+const authenticate = require("../middlewares/authenticate");
+const authorizeRoles = require("../middlewares/authorizeRoles");
 
 const {
   getAllSurgeons,
@@ -8,6 +10,8 @@ const {
   collectHealthcarePayment,
   verifyHealthcareKYC,
 } = require("../controllers/admincontroller");
+
+router.use(authenticate, authorizeRoles("Admin"));
 
 router.get("/surgeons", getAllSurgeons);
 router.get("/healthcare", getAllHealthCareProfiles);
