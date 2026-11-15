@@ -5,10 +5,11 @@ const SuccessHealthcarePayment = require("../models/healthcarePaymentSuccess");
 const SuccessPayment = require("../models/surgeonpaymentsuccess");
 const sign_up = require("../models/signup");
 const razorpay = require("../config/razorpay");
+const addCalendarMonths = require("../utils/addCalendarMonths");
 
-// Surgeon Plan: ₹400 / 1 Month
-const SURGEON_PLAN_AMOUNT = 291;//offer price for 7 days
-// Hospital Plan: ₹1500 / 1 Month
+// Surgeon Plan: ₹291 / 6 Months
+const SURGEON_PLAN_AMOUNT = 291;
+// Hospital Plan: ₹1500
 const HOSPITAL_PLAN_AMOUNT = 1500;
 
 exports.createOrder = async (req, res) => {
@@ -134,14 +135,14 @@ exports.surgeonverifyPayment = async (req, res) => {
       status: "paid",
     });
 
-    // 1 Month subscription dates (30 days)
+    // Activate a six-month surgeon subscription.
     const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const endDate = addCalendarMonths(startDate, 6);
 
-    // Update user record: monthly subscription active for 1 month
+    // A paid subscription consumes any remaining free-trial eligibility.
     await sign_up.findByIdAndUpdate(profile_id, {
-      freetrail1month: true,
-      freetrail2month: true,
+      freetrail1month: false,
+      freetrail2month: false,
       isSubscribed: true,
       subscriptionStartDate: startDate,
       subscriptionEndDate: endDate,
@@ -149,7 +150,7 @@ exports.surgeonverifyPayment = async (req, res) => {
 
     return res.json({
       success: true,
-      message: "Payment verified and monthly subscription activated successfully",
+      message: "Payment verified and six-month subscription activated successfully",
       subscription: {
         isSubscribed: true,
         startDate,

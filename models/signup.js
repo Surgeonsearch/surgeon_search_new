@@ -34,15 +34,15 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    // 1-month free trial (default: true for new signups)
+    // Seven-day free trial eligibility for surgeons.
     freetrail1month: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     // Backward-compatibility alias
     freetrail2month: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     // Yearly subscription lifecycle
     isSubscribed: {
