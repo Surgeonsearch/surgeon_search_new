@@ -6,6 +6,9 @@ const HospitalProfile = require("../models/hospitalProfileModel");
 const JobApplication = require("../models/JobApplicationmodel");
 const JobPost = require("../models/hospitalJobPostModel");
 const { sendToUser } = require("../utils/sendNotification");
+// Previous trial-expiry model imports retained for reference:
+// const SuccessHealthcarePayment = require("../models/healthcarePaymentSuccess");
+// const SuccessPayment = require("../models/surgeonpaymentsuccess");
 
 const CRON_TZ = { timezone: "Asia/Kolkata" };
 
@@ -17,6 +20,31 @@ cron.schedule("5 0 * * *", async () => {
   try {
     const now = new Date();
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    /*
+    Previous one-month trial-expiry logic retained for reference:
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    const paidSurgeonProfiles = await SuccessPayment.distinct("profile_id");
+    const paidHealthcareOrgs = await SuccessHealthcarePayment.distinct("healthcare_id");
+    const exemptIds = [...paidSurgeonProfiles, ...paidHealthcareOrgs].filter(Boolean);
+
+    const trialResult = await sign_up.updateMany(
+      {
+        type: { $in: ["Surgeon", "surgeon"] },
+        _id: { $nin: exemptIds },
+        isSubscribed: { $ne: true },
+        $or: [{ freetrail1month: true }, { freetrail2month: true }],
+        createdAt: { $lte: oneMonthAgo }
+      },
+      { $set: { freetrail1month: false, freetrail2month: false } }
+    );
+
+    if (trialResult.modifiedCount > 0) {
+      console.log(`✅ 1-month free trial expired for ${trialResult.modifiedCount} surgeons`);
+    }
+    */
 
     // 1. Expire seven-day surgeon free trials for non-subscribers.
     const trialResult = await sign_up.updateMany(
