@@ -3,9 +3,52 @@ const SurgeonProfile =require("../models/surgeonprofile")
 const HospitalProfile = require("../models/hospitalProfileModel");
 const JobPost = require("../models/hospitalJobPostModel");
 const { sendToUser } = require("../utils/sendNotification");
+const escapeRegex = require("../utils/escapeRegex");
 
 const isSurgeon = (user) => ["Surgeon", "surgeon"].includes(user.type);
 const isHealthcare = (user) => user.type === "Healthcare Organizations";
+
+const getSurgeonProfileFilters = (query) => {
+  const filters = {};
+  const textFields = ["state", "speciality"];
+
+  for (const field of textFields) {
+    const value = query[field];
+    if (value !== undefined && typeof value !== "string") {
+      return { filters, error: `${field} must be a string.` };
+    }
+    if (typeof value === "string" && value.trim()) {
+      filters[field] = {
+        $regex: escapeRegex(value.trim()),
+        $options: "i",
+      };
+    }
+  }
+
+  return { filters, error: null };
+};
+
+const filterApplicationsBySurgeonProfile = async (applications, query) => {
+  const { filters, error } = getSurgeonProfileFilters(query);
+  if (error || Object.keys(filters).length === 0) {
+    return { applications, error };
+  }
+
+  const matchingProfiles = await SurgeonProfile.find({
+    profile_id: { $in: applications.map((application) => application.surgeonprofile_id) },
+    ...filters,
+  }).select("profile_id").lean();
+  const matchingProfileIds = new Set(
+    matchingProfiles.map((profile) => profile.profile_id.toString())
+  );
+
+  return {
+    applications: applications.filter((application) =>
+      matchingProfileIds.has(application.surgeonprofile_id?.toString())
+    ),
+    error: null,
+  };
+};
 
 const applyForJob = async (req, res) => {
   try {
@@ -177,7 +220,22 @@ const getAppliedJobsByJobId = async (req, res) => {
       return res.status(404).json({ message: "No applications found." });
     }
 
+    const filteredApplications = await filterApplicationsBySurgeonProfile(
+      appliedJobs,
+      req.query
+    );
+    if (filteredApplications.error) {
+      return res.status(400).json({ message: filteredApplications.error });
+    }
+    appliedJobs = filteredApplications.applications;
+
+    if (appliedJobs.length === 0) {
+      return res.status(404).json({ message: "No matching surgeons found." });
+    }
+
+    // Previous generic mapping comment retained:
     // Loop through each application and attach surgeon profile
+
     const finalData = await Promise.all(
       appliedJobs.map(async (app) => {
         console.log("\nChecking surgeonprofile_id:", app.surgeonprofile_id);
@@ -358,9 +416,25 @@ const getAppliedJobsByHealthcare = async (req, res) => {
       return res.status(404).json({ message: "No applications found." });
     }
 
+    const filterResult = await filterApplicationsBySurgeonProfile(
+      appliedJobs,
+      req.query
+    );
+    if (filterResult.error) {
+      return res.status(400).json({ message: filterResult.error });
+    }
+
+    if (filterResult.applications.length === 0) {
+      return res.status(404).json({ message: "No matching surgeons found." });
+    }
+
     // Add surgeon profile data based on surgeonprofile_id -> profile_id match
+    // Previous unfiltered result mapping retained:
+    // const finalData = await Promise.all(
+    //   appliedJobs.map(async (app) => {
     const finalData = await Promise.all(
-      appliedJobs.map(async (app) => {
+      // Previous unfiltered list: appliedJobs.map(async (app) => {
+      filterResult.applications.map(async (app) => {
         console.log("Checking surgeonprofile_id:", app.surgeonprofile_id);
 
         // Match with SurgeonProfile.profile_id

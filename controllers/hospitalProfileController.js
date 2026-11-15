@@ -5,6 +5,7 @@ const InterviewSchedule = require("../models/InterviewScheduleModel")
 const JobApplication = require("../models/JobApplicationmodel")
 const mongoose = require("mongoose");
 const path = require("path"); 
+const escapeRegex = require("../utils/escapeRegex");
 const createHospitalProfile = async (req, res) => {
   try {
    const profileData = { 
@@ -359,12 +360,24 @@ const getAllHospitalJobPosts = async (req, res) => {
     let filters = { ...req.body };
 
     // ✅ DEFAULT STATUS FILTER (EXCLUDE CLOSED)
+    // The prior filter also included filled jobs:
+    // filters.status = { $in: ["job filled", "extended", "Active"] };
     if (!filters.status) {
-      filters.status = { $in: ["job filled", "extended", "Active"] };
+      filters.status = { $in: ["extended", "Active"] };
     }
 
     // ✅ KYC FILTER - ONLY SHOW JOBS FROM KYC VERIFIED HOSPITALS
     filters.isKYCVerified = true;
+
+    for (const field of ["state", "speciality"]) {
+      const value = req.query[field] || req.body[field];
+      if (typeof value === "string" && value.trim()) {
+        filters[field] = {
+          $regex: escapeRegex(value.trim()),
+          $options: "i",
+        };
+      }
+    }
 
     // ✅ Convert numeric strings to numbers
     Object.keys(filters).forEach(key => {
