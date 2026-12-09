@@ -50,7 +50,7 @@ class App {
   }
 
   server() {
-    this.PORT = process.env.PORT || 3000;
+    this.PORT = process.env.PORT || 3001;
     this.app.listen(this.PORT, "0.0.0.0", () => {
       console.log(`Server is running on port ${this.PORT}`);
     });
